@@ -14,7 +14,7 @@
 typedef struct {
     int x, y, vx, vy, taille, active;
 } Bulle;
-rrr
+
 typedef struct {
     BITMAP *menu_bg, *bg[3], *homer, *homer_immortel;
     BITMAP *donut, *bulle_img, *gameover_bg, *youwinn_bg;
