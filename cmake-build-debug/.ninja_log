@@ -1,0 +1,6 @@
+# ninja log v6
+2	159	7980362735552394	CMakeFiles/Projet_S2_info.dir/main.c.obj	f0fceb1bdf3ade80
+3	517	7980370634600425	build.ninja	405cdc879f66a3ac
+3	517	7980363753493307	C:/Users/marli/CLionProjects/Projet_S2_info/cmake-build-debug/cmake_install.cmake	405cdc879f66a3ac
+66	272	7980363755343431	Projet_S2_info.exe	f470825e7c8343d3
+2	231	7980315008684702	CMakeFiles/Projet_S2_info.dir/jeu.c.obj	61c3fc551a3709a

@@ -1,0 +1,79 @@
+#ifndef JEU_H
+#define JEU_H
+
+#include <allegro.h>
+
+/* ================================================================ constantes */
+#define LARGEUR      800
+#define HAUTEUR      600
+#define MAX_TIRS     120
+#define MAX_BULLES   50
+#define MAX_LEVELS   4
+
+#define VY_BOUNCE    (-30)
+#define BOSS_HP_MAX  30
+
+/* highscores objectifs */
+#define HS_NIV1  8
+#define HS_NIV2  18
+#define HS_NIV3  36
+#define HS_NIV4  66
+
+/* tir normal 0.4s = 24 frames ; rafale 0.3s = 18 frames */
+#define TIR_NORMAL   24
+#define TIR_RAFALE   8
+/* duree bonus 5s = 300 frames */
+#define DUR_BONUS    300
+
+/* ================================================================ types */
+typedef struct { int x,y,vx,vy,taille,active,hp; } Bulle;
+
+/* chaque tir a sa propre vitesse x/y */
+typedef struct { int x,y,vx,vy,active; } Tir;
+
+typedef struct {
+    BITMAP *menu_bg, *nuages_bg, *bg[4];
+    BITMAP *homer, *homer_immortel;
+    BITMAP *donut, *bulle_img, *boss_img, *feu_img;
+    BITMAP *gameover_bg, *youwinn_bg, *highscore_bg;
+    BITMAP *cd_attentifs, *cd_trois, *cd_deux, *cd_un;
+} Assets;
+
+/* ================================================================ prototypes utilitaires */
+int  bubble_radius(int t);
+
+/* ================================================================ prototypes highscores */
+void load_scores(int s[MAX_LEVELS]);
+int  load_hs(int niv);
+void save_hs(int niv, int score);
+
+/* ================================================================ prototypes affichage */
+void big_text(BITMAP *dst, const char *txt, int cx, int cy, int sc, int col);
+void show_splash(BITMAP *bg);
+void countdown(BITMAP *buf, Assets *a);
+void saisir_pseudo(BITMAP *bg, char *pseudo, int maxlen);
+void show_victory(BITMAP *buf, BITMAP *bg, BITMAP *win_bg, int score, const char *pseudo);
+void show_gameover(BITMAP *buf, BITMAP *go_bg, int score, int niv, const char *pseudo);
+void show_timeout(BITMAP *buf, BITMAP *go_bg, int score, int niv, const char *pseudo);
+
+/* ================================================================ prototypes menus */
+int  menu(BITMAP *bg);
+void choisir_niveau(BITMAP *bg, int *niv_out, int *score_out);
+void show_regles(BITMAP *bg);
+void show_highscores(BITMAP *hs_bg);
+
+/* ================================================================ prototypes bulles */
+int  count_bulles(Bulle *b);
+void spawn_bulles(Bulle *b, int niv);
+void split_bulle(Bulle *b, int idx);
+
+/* ================================================================ prototypes bonus */
+void draw_bonus_buttons(BITMAP *buf,
+    int used_r, int used_b, int used_v,
+    int active_r, int active_b, int active_v,
+    int timer_r, int timer_b, int timer_v);
+
+/* ================================================================ prototype jeu */
+int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *bonus_used);
+
+#endif /* JEU_H */
