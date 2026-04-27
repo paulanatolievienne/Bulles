@@ -25,6 +25,10 @@
 /* duree bonus 5s = 300 frames */
 #define DUR_BONUS    300
 
+/* taille Homer agrandie */
+#define HOMER_W      65
+#define HOMER_H      65
+
 /* ================================================================ types */
 typedef struct { int x,y,vx,vy,taille,active,hp; } Bulle;
 
@@ -34,9 +38,11 @@ typedef struct { int x,y,vx,vy,active; } Tir;
 typedef struct {
     BITMAP *menu_bg, *nuages_bg, *bg[4];
     BITMAP *homer, *homer_immortel;
+    BITMAP *homer_droite, *homer_gauche;   /* NEW : sprites directionnels */
     BITMAP *donut, *bulle_img, *boss_img, *feu_img;
     BITMAP *gameover_bg, *youwinn_bg, *highscore_bg;
     BITMAP *cd_attentifs, *cd_trois, *cd_deux, *cd_un;
+    SAMPLE *musique_menu;                  /* NEW : generique Simpsons */
 } Assets;
 
 /* ================================================================ prototypes utilitaires */
@@ -57,7 +63,7 @@ void show_gameover(BITMAP *buf, BITMAP *go_bg, int score, int niv, const char *p
 void show_timeout(BITMAP *buf, BITMAP *go_bg, int score, int niv, const char *pseudo);
 
 /* ================================================================ prototypes menus */
-int  menu(BITMAP *bg);
+int  menu(Assets *a);                      /* MODIFIE : reçoit Assets* pour la musique */
 void choisir_niveau(BITMAP *bg, int *niv_out, int *score_out);
 void show_regles(BITMAP *bg);
 void show_highscores(BITMAP *hs_bg);

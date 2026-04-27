@@ -1,91 +1,136 @@
 #include "jeu.h"
 #include <stdio.h>
+
 /* ================================================================ main */
 int main(void){
-    allegro_init();install_keyboard();install_timer();
-    set_color_depth(32);srand(time(NULL));
-    if(set_gfx_mode(GFX_AUTODETECT_WINDOWED,LARGEUR,HAUTEUR,0,0)!=0){
-        printf("Erreur mode graphique\n");return -1;
+    allegro_init();
+    install_keyboard();
+    install_timer();
+    install_sound(DIGI_AUTODETECT, MIDI_AUTODETECT, NULL); /* NEW : son */
+
+    set_color_depth(32);
+    srand(time(NULL));
+
+    if(set_gfx_mode(GFX_AUTODETECT_WINDOWED, LARGEUR, HAUTEUR, 0, 0) != 0){
+        printf("Erreur mode graphique\n");
+        return -1;
     }
 
-    Assets a;memset(&a,0,sizeof(a));
-    a.menu_bg        =load_bitmap("les simpson fonds d'ecran.bmp",NULL);
-    a.nuages_bg      =load_bitmap("Nuage.bmp",NULL);
-    a.bg[0]          =load_bitmap("Simpson.bmp",NULL);
-    a.bg[1]          =load_bitmap("canapé homer.bmp",NULL);
-    a.bg[2]          =load_bitmap("Canapé 2 .bmp",NULL);
-    a.bg[3]          =load_bitmap("Canapée niv 4.BMP",NULL);
-    a.homer          =load_bitmap("homer.bmp",NULL);
-    a.homer_immortel =load_bitmap("Homer surpuissant .bmp",NULL);
-    a.donut          =load_bitmap("canette duff.bmp",NULL);
-    a.bulle_img      =load_bitmap("Balle simpson .bmp",NULL);
-    a.boss_img       =load_bitmap("Boss.bmp",NULL);
-    a.feu_img        =load_bitmap("Feux.bmp",NULL);
-    a.cd_attentifs   =load_bitmap("attentifs.bmp",NULL);
-    a.cd_trois       =load_bitmap("Troix.bmp",NULL);
-    a.cd_deux        =load_bitmap("Deux.bmp",NULL);
-    a.cd_un          =load_bitmap("Un.bmp",NULL);
-    a.gameover_bg    =load_bitmap("Fonds d'ecran game over.bmp",NULL);
-    a.youwinn_bg     =load_bitmap("You win.bmp",NULL);
-    a.highscore_bg   =load_bitmap("moto en feu.bmp",NULL);
+    Assets a;
+    memset(&a, 0, sizeof(a));
 
-    if(!a.menu_bg||!a.bg[0]||!a.homer||!a.homer_immortel||!a.donut){
-        allegro_message("Erreur chargement images essentielles !");return -1;
+    /* ---- bitmaps ---- */
+    a.menu_bg        = load_bitmap("les simpson fonds d'ecran.bmp", NULL);
+    a.nuages_bg      = load_bitmap("Nuage.bmp",                     NULL);
+    a.bg[0]          = load_bitmap("Simpson.bmp",                   NULL);
+    a.bg[1]          = load_bitmap("canapé homer.bmp",              NULL);
+    a.bg[2]          = load_bitmap("Canapé 2 .bmp",                 NULL);
+    a.bg[3]          = load_bitmap("Canapée niv 4.BMP",             NULL);
+
+    /* Homer : sprites de base + directionnels */
+    a.homer          = load_bitmap("homer.bmp",                     NULL);
+    a.homer_immortel = load_bitmap("Homer surpuissant .bmp",        NULL);
+    a.homer_droite   = load_bitmap("Homer vers la droite.bmp",      NULL); /* NEW */
+    a.homer_gauche   = load_bitmap("Homer vers la gauche.bmp",      NULL); /* NEW */
+
+    a.donut          = load_bitmap("canette duff.bmp",              NULL);
+    a.bulle_img      = load_bitmap("Balle simpson .bmp",            NULL);
+    a.boss_img       = load_bitmap("Boss.bmp",                      NULL);
+    a.feu_img        = load_bitmap("Feux.bmp",                      NULL);
+    a.cd_attentifs   = load_bitmap("attentifs.bmp",                 NULL);
+    a.cd_trois       = load_bitmap("Troix.bmp",                     NULL);
+    a.cd_deux        = load_bitmap("Deux.bmp",                      NULL);
+    a.cd_un          = load_bitmap("Un.bmp",                        NULL);
+    a.gameover_bg    = load_bitmap("Fonds d'ecran game over.bmp",   NULL);
+    a.youwinn_bg     = load_bitmap("You win.bmp",                   NULL);
+    a.highscore_bg   = load_bitmap("moto en feu.bmp",               NULL);
+
+    /* ---- son : generique Simpsons ---- */
+    /* Mets ton fichier WAV dans le meme dossier que l'exe.             */
+    /* Noms testes dans l'ordre ; le premier trouve est utilise.        */
+    a.musique_menu = load_sample("generique.wav");
+    if(!a.musique_menu) a.musique_menu = load_sample("simpsons.wav");
+    if(!a.musique_menu) a.musique_menu = load_sample("generique_simpsons.wav");
+    if(!a.musique_menu)
+        allegro_message("Musique introuvable (generique.wav). Le menu sera silencieux.");
+
+    /* ---- verifications essentielles ---- */
+    if(!a.menu_bg || !a.bg[0] || !a.homer || !a.homer_immortel || !a.donut){
+        allegro_message("Erreur chargement images essentielles !");
+        return -1;
     }
-    if(!a.nuages_bg)   allegro_message("'Nuage.bmp' introuvable.");
-    if(!a.bg[1])       allegro_message("'canapé homer.bmp' introuvable.");
-    if(!a.bg[2])       allegro_message("'Canapé 2 .bmp' introuvable.");
-    if(!a.bg[3])       allegro_message("'Canapée niv 4.BMP' introuvable.");
-    if(!a.bulle_img)   allegro_message("'Balle simpson .bmp' introuvable.");
-    if(!a.boss_img)    allegro_message("'Boss.bmp' introuvable.");
-    if(!a.feu_img)     allegro_message("'Feux.bmp' introuvable.");
-    if(!a.gameover_bg) allegro_message("'Fonds d'ecran game over.bmp' introuvable.");
-    if(!a.youwinn_bg)  allegro_message("'You win.bmp' introuvable.");
-    if(!a.highscore_bg)allegro_message("'moto en feu.bmp' introuvable.");
 
+    /* ---- avertissements non bloquants ---- */
+    if(!a.nuages_bg)    allegro_message("'Nuage.bmp' introuvable.");
+    if(!a.bg[1])        allegro_message("'canapé homer.bmp' introuvable.");
+    if(!a.bg[2])        allegro_message("'Canapé 2 .bmp' introuvable.");
+    if(!a.bg[3])        allegro_message("'Canapée niv 4.BMP' introuvable.");
+    if(!a.homer_droite) allegro_message("'homer vers la droite.BMP' introuvable – sprite neutre utilise.");
+    if(!a.homer_gauche) allegro_message("'homer vers la gauche.BMP' introuvable – sprite neutre utilise.");
+    if(!a.bulle_img)    allegro_message("'Balle simpson .bmp' introuvable.");
+    if(!a.boss_img)     allegro_message("'Boss.bmp' introuvable.");
+    if(!a.feu_img)      allegro_message("'Feux.bmp' introuvable.");
+    if(!a.gameover_bg)  allegro_message("'Fonds d'ecran game over.bmp' introuvable.");
+    if(!a.youwinn_bg)   allegro_message("'You win.bmp' introuvable.");
+    if(!a.highscore_bg) allegro_message("'moto en feu.bmp' introuvable.");
+
+    /* ---- splash puis boucle principale ---- */
     show_splash(a.menu_bg);
 
     while(1){
-        int niv=1,sc=0;
-        int choix=menu(a.nuages_bg);
-        if(choix==0){
-            char pseudo[32]="";
-            saisir_pseudo(a.nuages_bg,pseudo,sizeof(pseudo));
-            if(!strlen(pseudo))strcpy(pseudo,"Joueur");
-            int score_total=0;
-            int bonus_used[3]={0,0,0};
-            int res=1;
-            for(int n=1;n<=MAX_LEVELS&&res==1;n++)
-                res=play_niveau(&a,n,&score_total,pseudo,bonus_used);
-        }else if(choix==1){
-            choisir_niveau(a.nuages_bg,&niv,&sc);
-            if(niv!=0){
-                char pseudo[32]="Joueur";
-                int score_total=sc;
-                int bonus_used[3]={0,0,0};
-                int res=1;
-                for(int n=niv;n<=MAX_LEVELS&&res==1;n++)
-                    res=play_niveau(&a,n,&score_total,pseudo,bonus_used);
+        int niv = 1, sc = 0;
+        int choix = menu(&a);  /* MODIFIE : passe &a pour la musique */
+
+        if(choix == 0){
+            char pseudo[32] = "";
+            saisir_pseudo(a.nuages_bg, pseudo, sizeof(pseudo));
+            if(!strlen(pseudo)) strcpy(pseudo, "Joueur");
+            int score_total = 0;
+            int bonus_used[3] = {0, 0, 0};
+            int res = 1;
+            for(int n = 1; n <= MAX_LEVELS && res == 1; n++)
+                res = play_niveau(&a, n, &score_total, pseudo, bonus_used);
+
+        } else if(choix == 1){
+            choisir_niveau(a.nuages_bg, &niv, &sc);
+            if(niv != 0){
+                char pseudo[32] = "Joueur";
+                int score_total = sc;
+                int bonus_used[3] = {0, 0, 0};
+                int res = 1;
+                for(int n = niv; n <= MAX_LEVELS && res == 1; n++)
+                    res = play_niveau(&a, n, &score_total, pseudo, bonus_used);
             }
-        }else if(choix==2){show_regles(a.nuages_bg);
-        }else if(choix==3){show_highscores(a.highscore_bg);
-        }else break;
+        } else if(choix == 2){
+            show_regles(a.nuages_bg);
+        } else if(choix == 3){
+            show_highscores(a.highscore_bg);
+        } else {
+            break;
+        }
     }
 
+    /* ---- liberation memoire ---- */
     destroy_bitmap(a.menu_bg);
-    if(a.nuages_bg)   destroy_bitmap(a.nuages_bg);
-    for(int i=0;i<4;i++)if(a.bg[i])destroy_bitmap(a.bg[i]);
-    destroy_bitmap(a.homer);destroy_bitmap(a.homer_immortel);destroy_bitmap(a.donut);
-    if(a.bulle_img)   destroy_bitmap(a.bulle_img);
-    if(a.boss_img)    destroy_bitmap(a.boss_img);
-    if(a.feu_img)     destroy_bitmap(a.feu_img);
-    if(a.cd_attentifs)destroy_bitmap(a.cd_attentifs);
-    if(a.cd_trois)    destroy_bitmap(a.cd_trois);
-    if(a.cd_deux)     destroy_bitmap(a.cd_deux);
-    if(a.cd_un)       destroy_bitmap(a.cd_un);
-    if(a.gameover_bg) destroy_bitmap(a.gameover_bg);
-    if(a.youwinn_bg)  destroy_bitmap(a.youwinn_bg);
-    if(a.highscore_bg)destroy_bitmap(a.highscore_bg);
+    if(a.nuages_bg)    destroy_bitmap(a.nuages_bg);
+    for(int i = 0; i < 4; i++) if(a.bg[i]) destroy_bitmap(a.bg[i]);
+    destroy_bitmap(a.homer);
+    destroy_bitmap(a.homer_immortel);
+    if(a.homer_droite) destroy_bitmap(a.homer_droite);
+    if(a.homer_gauche) destroy_bitmap(a.homer_gauche);
+    destroy_bitmap(a.donut);
+    if(a.bulle_img)    destroy_bitmap(a.bulle_img);
+    if(a.boss_img)     destroy_bitmap(a.boss_img);
+    if(a.feu_img)      destroy_bitmap(a.feu_img);
+    if(a.cd_attentifs) destroy_bitmap(a.cd_attentifs);
+    if(a.cd_trois)     destroy_bitmap(a.cd_trois);
+    if(a.cd_deux)      destroy_bitmap(a.cd_deux);
+    if(a.cd_un)        destroy_bitmap(a.cd_un);
+    if(a.gameover_bg)  destroy_bitmap(a.gameover_bg);
+    if(a.youwinn_bg)   destroy_bitmap(a.youwinn_bg);
+    if(a.highscore_bg) destroy_bitmap(a.highscore_bg);
+    if(a.musique_menu) destroy_sample(a.musique_menu);
+
     return 0;
 }
 END_OF_MAIN()
