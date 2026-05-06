@@ -82,7 +82,7 @@ int main(void){
     if(!a.highscore_bg) allegro_message("'moto en feu.bmp' introuvable.");
 
     /* ---- splash puis boucle principale ---- */
-    show_splash(a.menu_bg, &a);
+    afficher_splash(a.menu_bg, &a);
     while(1){
         int niv = 1, sc = 0;
         int choix = menu(&a);  /* MODIFIE : passe &a pour la musique */
@@ -95,7 +95,7 @@ int main(void){
             int bonus_used[3] = {0, 0, 0};
             int res = 1;
             for(int n = 1; n <= MAX_LEVELS && res == 1; n++)
-                res = play_niveau(&a, n, &score_total, pseudo, bonus_used);
+                res = jouer_niveau(&a, n, &score_total, pseudo, bonus_used);
 
         } else if(choix == 1){
             choisir_niveau(a.nuages_bg, &niv, &sc);
@@ -105,12 +105,12 @@ int main(void){
                 int bonus_used[3] = {0, 0, 0};
                 int res = 1;
                 for(int n = niv; n <= MAX_LEVELS && res == 1; n++)
-                    res = play_niveau(&a, n, &score_total, pseudo, bonus_used);
+                    res = jouer_niveau(&a, n, &score_total, pseudo, bonus_used);
             }
         } else if(choix == 2){
-            show_regles(a.nuages_bg);
+            afficher_regles(a.nuages_bg);
         } else if(choix == 3){
-            show_highscores(a.highscore_bg);
+            afficher_highscores(a.highscore_bg);
         } else {
             break;
         }

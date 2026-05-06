@@ -4,8 +4,8 @@
 #include <allegro.h>
 
 /* ================================================================ constantes */
-#define LARGEUR      800
-#define HAUTEUR      600
+#define LARGEUR    800
+#define HAUTEUR    600
 #define MAX_TIRS     120
 #define MAX_BULLES   50
 #define MAX_LEVELS   4
@@ -48,42 +48,42 @@ typedef struct {
 } Assets;
 
 /* ================================================================ prototypes utilitaires */
-int  bubble_radius(int t);
+int  rayon_bulles(int t);
 
 /* ================================================================ prototypes highscores */
-void load_scores(int s[MAX_LEVELS]);
-int  load_hs(int niv);
-void save_hs(int niv, int score);
+void charger_scores(int s[MAX_LEVELS]);
+int  charger_hs(int niv);
+void sauvegarder_hs(int niv, int score);
 
 /* ================================================================ prototypes affichage */
-void big_text(BITMAP *dst, const char *txt, int cx, int cy, int sc, int col);
-void show_splash(BITMAP *bg, Assets *a);
-void countdown(BITMAP *buf, Assets *a);
+void grd_texte(BITMAP *dst, const char *txt, int cx, int cy, int sc, int col);
+void afficher_splash(BITMAP *bg, Assets *a);
+void compte_a_rebours(BITMAP *buf, Assets *a);
 void saisir_pseudo(BITMAP *bg, char *pseudo, int maxlen);
-void show_victory(BITMAP *buf, BITMAP *bg, BITMAP *win_bg, int score, const char *pseudo);
-void show_gameover(BITMAP *buf, BITMAP *go_bg, int score, int niv,
+void afficher_victoire(BITMAP *buf, BITMAP *bg, BITMAP *win_bg, int score, const char *pseudo);
+void afficher_gameover(BITMAP *buf, BITMAP *go_bg, int score, int niv,
                    const char *pseudo, Assets *a);
-void show_timeout(BITMAP *buf, BITMAP *go_bg, int score, int niv,
+void afficher_timeout(BITMAP *buf, BITMAP *go_bg, int score, int niv,
                   const char *pseudo, Assets *a);
 
 /* ================================================================ prototypes menus */
 int  menu(Assets *a);                      /* MODIFIE : reçoit Assets* pour la musique */
 void choisir_niveau(BITMAP *bg, int *niv_out, int *score_out);
-void show_regles(BITMAP *bg);
-void show_highscores(BITMAP *hs_bg);
+void afficher_regles(BITMAP *bg);
+void afficher_highscores(BITMAP *hs_bg);
 
 /* ================================================================ prototypes bulles */
-int  count_bulles(Bulle *b);
-void spawn_bulles(Bulle *b, int niv);
-void split_bulle(Bulle *b, int idx);
+int  compter_bulles(Bulle *b);
+void apparition_bulles(Bulle *b, int niv);
+void separer_bulle(Bulle *b, int idx);
 
 /* ================================================================ prototypes bonus */
-void draw_bonus_buttons(BITMAP *buf,
+void bonus_boutons(BITMAP *buf,
     int used_r, int used_b, int used_v,
     int active_r, int active_b, int active_v,
     int timer_r, int timer_b, int timer_v);
 
 /* ================================================================ prototype jeu */
-int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *bonus_used);
+int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *bonus_used);
 
 #endif /* JEU_H */

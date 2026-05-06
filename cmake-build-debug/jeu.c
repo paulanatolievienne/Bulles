@@ -4,7 +4,7 @@
 #include <stdlib.h>
 
 /* ================================================================ utilitaires */
-int bubble_radius(int t){
+int rayon_bulles(int t){
     int tab[][2] = {{2,30},{4,40},{8,50},{16,60},{32,80}};
     for(int i = 0; i < 5; i++) if(tab[i][0] == t) return tab[i][1];
     return 40;
@@ -35,23 +35,23 @@ void musique_stop(Assets *a){
 }
 
 /* ================================================================ highscores */
-void load_scores(int s[MAX_LEVELS]){
+void charger_scores(int s[MAX_LEVELS]){
     for(int i = 0; i < MAX_LEVELS; i++) s[i] = 0;
     FILE *f = fopen("highscore.txt","r");
     if(f){ for(int i = 0; i < MAX_LEVELS; i++) fscanf(f,"%d",&s[i]); fclose(f); }
 }
 
-int load_hs(int niv){ int s[MAX_LEVELS]; load_scores(s); return s[niv-1]; }
+int charger_hs(int niv){ int s[MAX_LEVELS]; charger_scores(s); return s[niv-1]; }
 
-void save_hs(int niv, int score){
-    int s[MAX_LEVELS]; load_scores(s);
+void sauvegarder_hs(int niv, int score){
+    int s[MAX_LEVELS]; charger_scores(s);
     if(score > s[niv-1]) s[niv-1] = score;
     FILE *f = fopen("highscore.txt","w");
     if(f){ for(int i = 0; i < MAX_LEVELS; i++) fprintf(f,"%d ",s[i]); fclose(f); }
 }
 
 /* ================================================================ texte big */
-void big_text(BITMAP *dst, const char *txt, int cx, int cy, int sc, int col){
+void grd_texte(BITMAP *dst, const char *txt, int cx, int cy, int sc, int col){
     int len = strlen(txt);
     int sx = cx - len*8*sc/2, sy = cy - 8*sc/2;
     int off[8][2] = {{-sc,0},{sc,0},{0,-sc},{0,sc},{-sc,-sc},{sc,-sc},{-sc,sc},{sc,sc}};
@@ -67,8 +67,8 @@ void big_text(BITMAP *dst, const char *txt, int cx, int cy, int sc, int col){
 
 /* ================================================================ splash
    MODIFIE : demarre la musique des la premiere image                   */
-void show_splash(BITMAP *bg, Assets *a){
-    BITMAP *buf = create_bitmap(LARGEUR, HAUTEUR);
+void afficher_splash(BITMAP *bg, Assets *a){
+    BITMAP *buf = create_bitmap(SCREEN_W, SCREEN_H);
     while(keypressed()) readkey();
 
     /* --- musique demarre ici --- */
@@ -77,11 +77,11 @@ void show_splash(BITMAP *bg, Assets *a){
     int t = 0;
     while(!key[KEY_ENTER] && !key[KEY_ESC]){
         clear_bitmap(buf);
-        stretch_sprite(buf, bg, 0, 0, LARGEUR, HAUTEUR);
+        stretch_sprite(buf, bg, 0, 0, SCREEN_W, SCREEN_H);
         if((t/30)%2 == 0)
-            textprintf_centre_ex(buf,font,LARGEUR/2,HAUTEUR-40,
+            textprintf_centre_ex(buf,font,SCREEN_W/2,SCREEN_H-40,
                                  makecol(255,220,0),-1,"Appuyez sur ENTREE pour jouer");
-        blit(buf, screen, 0, 0, 0, 0, LARGEUR, HAUTEUR);
+        blit(buf, screen, 0, 0, 0, 0, SCREEN_W, SCREEN_H);
         rest(16); t++;
     }
     while(key[KEY_ENTER] || key[KEY_ESC]) rest(10);
@@ -89,35 +89,35 @@ void show_splash(BITMAP *bg, Assets *a){
 }
 
 /* ================================================================ countdown */
-void countdown(BITMAP *buf, Assets *a){
+void compte_a_rebours(BITMAP *buf, Assets *a){
     if(a->cd_attentifs){
         clear_bitmap(buf);
-        stretch_sprite(buf,a->cd_attentifs,0,0,LARGEUR,HAUTEUR);
-        blit(buf,screen,0,0,0,0,LARGEUR,HAUTEUR); rest(2000);
+        stretch_sprite(buf,a->cd_attentifs,0,0,SCREEN_W,SCREEN_H);
+        blit(buf,screen,0,0,0,0,SCREEN_W,SCREEN_H); rest(2000);
     }
     if(a->cd_trois){
         clear_bitmap(buf);
-        stretch_sprite(buf,a->cd_trois,0,0,LARGEUR,HAUTEUR);
-        blit(buf,screen,0,0,0,0,LARGEUR,HAUTEUR); rest(1000);
+        stretch_sprite(buf,a->cd_trois,0,0,SCREEN_W,SCREEN_H);
+        blit(buf,screen,0,0,0,0,SCREEN_W,SCREEN_H); rest(1000);
     }
     if(a->cd_deux){
         clear_bitmap(buf);
-        stretch_sprite(buf,a->cd_deux,0,0,LARGEUR,HAUTEUR);
-        blit(buf,screen,0,0,0,0,LARGEUR,HAUTEUR); rest(1000);
+        stretch_sprite(buf,a->cd_deux,0,0,SCREEN_W,SCREEN_H);
+        blit(buf,screen,0,0,0,0,SCREEN_W,SCREEN_H); rest(1000);
     }
     if(a->cd_un){
         clear_bitmap(buf);
-        stretch_sprite(buf,a->cd_un,0,0,LARGEUR,HAUTEUR);
-        blit(buf,screen,0,0,0,0,LARGEUR,HAUTEUR); rest(2000);
+        stretch_sprite(buf,a->cd_un,0,0,SCREEN_W,SCREEN_H);
+        blit(buf,screen,0,0,0,0,SCREEN_W,SCREEN_H); rest(2000);
     }
 }
 
 /* ================================================================ pseudo */
 void saisir_pseudo(BITMAP *bg, char *pseudo, int maxlen){
-    BITMAP *buf = create_bitmap(LARGEUR, HAUTEUR);
+    BITMAP *buf = create_bitmap(SCREEN_W, SCREEN_H);
     int len = 0; pseudo[0] = '\0';
     while(keypressed()) readkey();
-    int pw=400, ph=180, px=(LARGEUR-pw)/2, py=(HAUTEUR-ph)/2, blink=0;
+    int pw=400, ph=180, px=(SCREEN_W-pw)/2, py=(SCREEN_H-ph)/2, blink=0;
     while(1){
         blink++;
         if(keypressed()){
@@ -127,16 +127,16 @@ void saisir_pseudo(BITMAP *bg, char *pseudo, int maxlen){
             else if(asc >= 32 && asc < 127 && len < maxlen-1){ pseudo[len++]=(char)asc; pseudo[len]='\0'; }
         }
         clear_bitmap(buf);
-        stretch_sprite(buf, bg, 0, 0, LARGEUR, HAUTEUR);
+        stretch_sprite(buf, bg, 0, 0, SCREEN_W, SCREEN_H);
         rectfill(buf, px, py, px+pw, py+ph, makecol(0,0,0));
         rect(buf,   px, py, px+pw, py+ph, makecol(255,220,0));
-        textprintf_centre_ex(buf,font,LARGEUR/2,py+20, makecol(255,220,0),-1,"ENTREZ VOTRE PSEUDO");
+        textprintf_centre_ex(buf,font,SCREEN_W/2,py+20, makecol(255,220,0),-1,"ENTREZ VOTRE PSEUDO");
         hline(buf, px+10, py+40, px+pw-10, makecol(255,220,0));
         char disp[64];
         snprintf(disp, sizeof(disp), (blink/30)%2==0 ? "%s_" : "%s ", pseudo);
-        textprintf_centre_ex(buf,font,LARGEUR/2,py+80, makecol(255,255,255),-1,"%s",disp);
-        textprintf_centre_ex(buf,font,LARGEUR/2,py+140,makecol(180,180,180),-1,"ENTREE pour valider");
-        blit(buf, screen, 0, 0, 0, 0, LARGEUR, HAUTEUR);
+        textprintf_centre_ex(buf,font,SCREEN_W/2,py+80, makecol(255,255,255),-1,"%s",disp);
+        textprintf_centre_ex(buf,font,SCREEN_W/2,py+140,makecol(180,180,180),-1,"ENTREE pour valider");
+        blit(buf, screen, 0, 0, 0, 0, SCREEN_W, SCREEN_H);
         rest(16);
     }
     while(key[KEY_ENTER]) rest(10);
@@ -144,14 +144,14 @@ void saisir_pseudo(BITMAP *bg, char *pseudo, int maxlen){
 }
 
 /* ================================================================ victoire */
-void show_victory(BITMAP *buf, BITMAP *bg, BITMAP *win_bg, int score, const char *pseudo){
+void afficher_victoire(BITMAP *buf, BITMAP *bg, BITMAP *win_bg, int score, const char *pseudo){
     int t = 0;
     while(!key[KEY_ENTER] && !key[KEY_ESC] && t < 600){
         clear_bitmap(buf);
-        stretch_sprite(buf, win_bg ? win_bg : bg, 0, 0, LARGEUR, HAUTEUR);
+        stretch_sprite(buf, win_bg ? win_bg : bg, 0, 0, SCREEN_W, SCREEN_H);
         srand(t*7+42);
         for(int i = 0; i < 40; i++){
-            int sx = rand()%LARGEUR, sy = (rand()%HAUTEUR + t*3)%HAUTEUR;
+            int sx = rand()%SCREEN_W, sy = (rand()%SCREEN_H + t*3)%SCREEN_H;
             int col;
             switch(i%4){
                 case 0: col=makecol(255,220,0);  break;
@@ -162,11 +162,11 @@ void show_victory(BITMAP *buf, BITMAP *bg, BITMAP *win_bg, int score, const char
             circlefill(buf, sx, sy, 5, col);
         }
         if((t/20)%2 == 0)
-            big_text(buf,"VICTOIRE !",LARGEUR/2,HAUTEUR/2-60,4,makecol(255,220,0));
-        textprintf_centre_ex(buf,font,LARGEUR/2,HAUTEUR/2+20,makecol(255,255,255),-1,"Bravo %s !",pseudo);
-        textprintf_centre_ex(buf,font,LARGEUR/2,HAUTEUR/2+45,makecol(255,220,0),-1,"Score final : %d",score);
-        textprintf_centre_ex(buf,font,LARGEUR/2,HAUTEUR-40,  makecol(200,200,200),-1,"ENTREE pour revenir au menu");
-        blit(buf, screen, 0, 0, 0, 0, LARGEUR, HAUTEUR);
+            grd_texte(buf,"VICTOIRE !",SCREEN_W/2,SCREEN_H/2-60,4,makecol(255,220,0));
+        textprintf_centre_ex(buf,font,SCREEN_W/2,SCREEN_H/2+20,makecol(255,255,255),-1,"Bravo %s !",pseudo);
+        textprintf_centre_ex(buf,font,SCREEN_W/2,SCREEN_H/2+45,makecol(255,220,0),-1,"Score final : %d",score);
+        textprintf_centre_ex(buf,font,SCREEN_W/2,SCREEN_H-40,  makecol(200,200,200),-1,"ENTREE pour revenir au menu");
+        blit(buf, screen, 0, 0, 0, 0, SCREEN_W, SCREEN_H);
         rest(16); t++;
     }
     while(key[KEY_ENTER] || key[KEY_ESC]) rest(10);
@@ -174,24 +174,24 @@ void show_victory(BITMAP *buf, BITMAP *bg, BITMAP *win_bg, int score, const char
 
 /* ================================================================ gameover
    MODIFIE : arrete la musique a l'affichage, la relance au retour     */
-void show_gameover(BITMAP *buf, BITMAP *go_bg, int score, int niv,
+void afficher_gameover(BITMAP *buf, BITMAP *go_bg, int score, int niv,
                    const char *pseudo, Assets *a){
-    save_hs(niv, score);
+    sauvegarder_hs(niv, score);
 
     /* --- stop musique --- */
     musique_stop(a);
 
     while(!key[KEY_ENTER] && !key[KEY_ESC]){
         clear_bitmap(buf);
-        if(go_bg) stretch_sprite(buf,go_bg,0,0,LARGEUR,HAUTEUR);
+        if(go_bg) stretch_sprite(buf,go_bg,0,0,SCREEN_W,SCREEN_H);
         else      clear_to_color(buf, makecol(20,0,0));
-        int gy = HAUTEUR/2+80;
-        textprintf_centre_ex(buf,font,LARGEUR/2,gy,    makecol(255,255,255),-1,"Dommage %s...",pseudo);
-        textprintf_centre_ex(buf,font,LARGEUR/2,gy+20, makecol(255,255,255),-1,"Score : %d",score);
-        textprintf_centre_ex(buf,font,LARGEUR/2,gy+40, makecol(255,220,0),-1,
-                             "Meilleur score Niv %d : %d",niv,load_hs(niv));
-        textprintf_centre_ex(buf,font,LARGEUR/2,HAUTEUR-30,makecol(200,200,200),-1,"ENTREE = menu");
-        blit(buf, screen, 0, 0, 0, 0, LARGEUR, HAUTEUR);
+        int gy = SCREEN_H/2+80;
+        textprintf_centre_ex(buf,font,SCREEN_W/2,gy,    makecol(255,255,255),-1,"Dommage %s...",pseudo);
+        textprintf_centre_ex(buf,font,SCREEN_W/2,gy+20, makecol(255,255,255),-1,"Score : %d",score);
+        textprintf_centre_ex(buf,font,SCREEN_W/2,gy+40, makecol(255,220,0),-1,
+                             "Meilleur score Niv %d : %d",niv,charger_hs(niv));
+        textprintf_centre_ex(buf,font,SCREEN_W/2,SCREEN_H-30,makecol(200,200,200),-1,"ENTREE = menu");
+        blit(buf, screen, 0, 0, 0, 0, SCREEN_W, SCREEN_H);
         rest(16);
     }
     while(key[KEY_ENTER] || key[KEY_ESC]) rest(10);
@@ -202,24 +202,24 @@ void show_gameover(BITMAP *buf, BITMAP *go_bg, int score, int niv,
 
 /* ================================================================ timeout
    MODIFIE : meme logique que gameover                                  */
-void show_timeout(BITMAP *buf, BITMAP *go_bg, int score, int niv,
+void afficher_timeout(BITMAP *buf, BITMAP *go_bg, int score, int niv,
                   const char *pseudo, Assets *a){
-    save_hs(niv, score);
+    sauvegarder_hs(niv, score);
 
     /* --- stop musique --- */
     musique_stop(a);
 
     while(!key[KEY_ENTER] && !key[KEY_ESC]){
         clear_bitmap(buf);
-        if(go_bg) stretch_sprite(buf,go_bg,0,0,LARGEUR,HAUTEUR);
+        if(go_bg) stretch_sprite(buf,go_bg,0,0,SCREEN_W,SCREEN_H);
         else      clear_to_color(buf, makecol(20,0,0));
-        int gy = HAUTEUR/2+60;
-        big_text(buf,"TEMPS ECOULE !",LARGEUR/2,HAUTEUR/2-40,3,makecol(255,80,0));
-        textprintf_centre_ex(buf,font,LARGEUR/2,gy,    makecol(255,255,255),-1,"%s - Score : %d",pseudo,score);
-        textprintf_centre_ex(buf,font,LARGEUR/2,gy+20, makecol(255,220,0),-1,
-                             "Meilleur score Niv %d : %d",niv,load_hs(niv));
-        textprintf_centre_ex(buf,font,LARGEUR/2,HAUTEUR-30,makecol(200,200,200),-1,"ENTREE = menu");
-        blit(buf, screen, 0, 0, 0, 0, LARGEUR, HAUTEUR);
+        int gy = SCREEN_H/2+60;
+        grd_texte(buf,"TEMPS ECOULE !",SCREEN_W/2,SCREEN_H/2-40,3,makecol(255,80,0));
+        textprintf_centre_ex(buf,font,SCREEN_W/2,gy,    makecol(255,255,255),-1,"%s - Score : %d",pseudo,score);
+        textprintf_centre_ex(buf,font,SCREEN_W/2,gy+20, makecol(255,220,0),-1,
+                             "Meilleur score Niv %d : %d",niv,charger_hs(niv));
+        textprintf_centre_ex(buf,font,SCREEN_W/2,SCREEN_H-30,makecol(200,200,200),-1,"ENTREE = menu");
+        blit(buf, screen, 0, 0, 0, 0, SCREEN_W, SCREEN_H);
         rest(16);
     }
     while(key[KEY_ENTER] || key[KEY_ESC]) rest(10);
@@ -231,55 +231,89 @@ void show_timeout(BITMAP *buf, BITMAP *go_bg, int score, int niv,
 /* ================================================================ menu */
 int menu(Assets *a){
     BITMAP *bg  = a->nuages_bg;
-    BITMAP *buf = create_bitmap(LARGEUR, HAUTEUR);
+    BITMAP *buf = create_bitmap(SCREEN_W, SCREEN_H);
 
     /* s'assurer que la musique tourne pendant le menu */
     musique_start(a);
 
     int choix = 0;
-    const char *items[5] = {"JOUER","CHOISIR NIVEAU","REGLES DU JEU","HIGHSCORE","QUITTER"};
+    const char *items[] = {
+        "JOUER",
+        "CHOISIR NIVEAU",
+        "REGLES DU JEU",
+        "HIGHSCORE",
+        "QUITTER"
+    };
+
+    int nb_items = 5;
+    int spacing = 52;
+    int cx = SCREEN_W / 2;
+
     while(key[KEY_ENTER]) rest(10);
-    int cx = LARGEUR/2;
 
     while(!key[KEY_ESC]){
         clear_bitmap(buf);
-        if(bg) stretch_sprite(buf, bg, 0, 0, LARGEUR, HAUTEUR);
+
+        /* fond */
+        if(bg) stretch_sprite(buf, bg, 0, 0, SCREEN_W, SCREEN_H);
         else   clear_to_color(buf, makecol(0,0,120));
 
-        for(int i = 0; i < 5; i++){
-            int iy = 145 + i*52;
-            if(choix == i)
-                textprintf_centre_ex(buf,font,cx,iy,makecol(255,255,0),-1,"> %s <",items[i]);
-            else
-                textprintf_centre_ex(buf,font,cx,iy,makecol(255,220,0),-1,"%s",items[i]);
-        }
-        hline(buf, cx-120, HAUTEUR-45, cx+120, makecol(200,170,0));
-        textprintf_centre_ex(buf,font,cx,HAUTEUR-30,makecol(200,170,0),-1,"HAUT / BAS   ENTREE");
-        blit(buf, screen, 0, 0, 0, 0, LARGEUR, HAUTEUR);
+        /* calcul centrage vertical */
+        int menu_height = nb_items * spacing;
+        int start_y = (SCREEN_H - menu_height) / 2;
 
-        if(key[KEY_DOWN]){ choix=(choix+1)%5; rest(180); }
-        if(key[KEY_UP])  { choix=(choix+4)%5; rest(180); }
+        /* affichage menu */
+        for(int i = 0; i < nb_items; i++){
+            int iy = start_y + i * spacing;
+
+            if(choix == i)
+                textprintf_centre_ex(buf, font, cx, iy,
+                    makecol(255,255,0), -1, "> %s <", items[i]);
+            else
+                textprintf_centre_ex(buf, font, cx, iy,
+                    makecol(255,220,0), -1, "%s", items[i]);
+        }
+
+        /* aide en bas */
+        hline(buf, cx - 120, SCREEN_H - 45, cx + 120, makecol(200,170,0));
+        textprintf_centre_ex(buf, font, cx, SCREEN_H - 30,
+            makecol(200,170,0), -1, "HAUT / BAS   ENTREE");
+
+        /* affichage */
+        blit(buf, screen, 0, 0, 0, 0, SCREEN_W, SCREEN_H);
+
+        /* contrôles */
+        if(key[KEY_DOWN]){
+            choix = (choix + 1) % nb_items;
+            rest(180);
+        }
+        if(key[KEY_UP]){
+            choix = (choix - 1 + nb_items) % nb_items;
+            rest(180);
+        }
         if(key[KEY_ENTER]){
             destroy_bitmap(buf);
             return choix;
         }
+
         rest(16);
     }
+
     destroy_bitmap(buf);
     return 4;
 }
 
 /* ================================================================ choisir niveau */
 void choisir_niveau(BITMAP *bg, int *niv_out, int *score_out){
-    BITMAP *buf = create_bitmap(LARGEUR, HAUTEUR);
+    BITMAP *buf = create_bitmap(SCREEN_W, SCREEN_H);
     int choix = 0;
     while(key[KEY_ENTER]) rest(10);
     int seuils[4] = {0, HS_NIV1, HS_NIV2, HS_NIV3};
     const char *labels[5] = {"NIVEAU 1","NIVEAU 2","NIVEAU 3","BOSS","RETOUR"};
-    int cx = LARGEUR/2;
+    int cx = SCREEN_W/2;
     while(!key[KEY_ESC]){
         clear_bitmap(buf);
-        if(bg) stretch_sprite(buf, bg, 0, 0, LARGEUR, HAUTEUR);
+        if(bg) stretch_sprite(buf, bg, 0, 0, SCREEN_W, SCREEN_H);
         else   clear_to_color(buf, makecol(0,0,120));
         for(int i = 0; i < 5; i++){
             int iy = 140 + i*60;
@@ -294,9 +328,9 @@ void choisir_niveau(BITMAP *bg, int *niv_out, int *score_out){
                     textprintf_centre_ex(buf,font,cx,iy+18,makecol(180,160,80),-1,"score depart: %d",seuils[i]);
             }
         }
-        hline(buf, cx-120, HAUTEUR-45, cx+120, makecol(200,170,0));
-        textprintf_centre_ex(buf,font,cx,HAUTEUR-30,makecol(200,170,0),-1,"HAUT / BAS   ENTREE");
-        blit(buf, screen, 0, 0, 0, 0, LARGEUR, HAUTEUR);
+        hline(buf, cx-120, SCREEN_H-45, cx+120, makecol(200,170,0));
+        textprintf_centre_ex(buf,font,cx,SCREEN_H-30,makecol(200,170,0),-1,"HAUT / BAS   ENTREE");
+        blit(buf, screen, 0, 0, 0, 0, SCREEN_W, SCREEN_H);
         if(key[KEY_DOWN]){ choix=(choix+1)%5; rest(180); }
         if(key[KEY_UP])  { choix=(choix+4)%5; rest(180); }
         if(key[KEY_ENTER]){
@@ -314,58 +348,87 @@ void choisir_niveau(BITMAP *bg, int *niv_out, int *score_out){
 }
 
 /* ================================================================ regles */
-void show_regles(BITMAP *bg){
-    BITMAP *buf = create_bitmap(LARGEUR, HAUTEUR);
+void afficher_regles(BITMAP *bg){
+    BITMAP *buf = create_bitmap(SCREEN_W, SCREEN_H);
+
     while(key[KEY_ENTER]) rest(10);
-    int cx = LARGEUR/2;
+
+    int cx = SCREEN_W / 2;
+
     const char *l[] = {
         "REGLES DU JEU","",
-        "- Evite les bulles !","- Tir auto toutes les 0.4s","",
-        "Temps : Niv1=30s  Niv2=45s","       Niv3=60s  Boss=75s","",
+        "- Evite les bulles !",
+        "- Tir auto toutes les 0.4s","",
+        "Temps : Niv1=30s  Niv2=45s",
+        "       Niv3=60s  Boss=75s","",
         "- Invincible au debut du niveau","",
         "- Boss : 30 HP",
-        "BONUS (1 utilisation chacun) :","  Q = Rafale rouge  (5s)",
-        "  S = Invincible bleu ciel (5s)","  D = Triple tir violet (5s)","",
+        "BONUS (1 utilisation chacun) :",
+        "  Q = Rafale rouge  (5s)",
+        "  S = Invincible bleu ciel (5s)",
+        "  D = Triple tir violet (5s)","",
         "Bonne chance !","","ENTREE pour revenir"
     };
-    int nb = sizeof(l)/sizeof(l[0]);
+
+    int nb = sizeof(l) / sizeof(l[0]);
+    int spacing = 20;
+
     while(!key[KEY_ENTER] && !key[KEY_ESC]){
         clear_bitmap(buf);
-        if(bg) stretch_sprite(buf, bg, 0, 0, LARGEUR, HAUTEUR);
+
+        /* fond */
+        if(bg) stretch_sprite(buf, bg, 0, 0, SCREEN_W, SCREEN_H);
         else   clear_to_color(buf, makecol(0,0,120));
-        for(int i = 1; i < nb; i++){
-            int col = (i == nb-1) ? makecol(200,170,0) : makecol(255,220,0);
-            textprintf_centre_ex(buf,font,cx,85+(i-1)*17,col,-1,"%s",l[i]);
+
+        /* centrage vertical */
+        int total_height = nb * spacing;
+        int start_y = (SCREEN_H - total_height) / 2;
+
+        /* affichage */
+        for(int i = 0; i < nb; i++){
+            int iy = start_y + i * spacing;
+
+            int col;
+            if(i == 0)
+                col = makecol(255,255,0); // titre
+            else if(i == nb - 1)
+                col = makecol(200,170,0); // retour
+            else
+                col = makecol(255,220,0);
+
+            textprintf_centre_ex(buf, font, cx, iy, col, -1, "%s", l[i]);
         }
-        blit(buf, screen, 0, 0, 0, 0, LARGEUR, HAUTEUR);
+
+        blit(buf, screen, 0, 0, 0, 0, SCREEN_W, SCREEN_H);
         rest(16);
     }
+
     while(key[KEY_ENTER] || key[KEY_ESC]) rest(10);
     destroy_bitmap(buf);
 }
 
 /* ================================================================ highscores */
-void show_highscores(BITMAP *hs_bg){
-    BITMAP *buf = create_bitmap(LARGEUR, HAUTEUR);
+void afficher_highscores(BITMAP *hs_bg){
+    BITMAP *buf = create_bitmap(SCREEN_W, SCREEN_H);
     while(key[KEY_ENTER] || key[KEY_ESC]) rest(10);
-    int cx = LARGEUR*3/4;
+    int cx = SCREEN_W*3/4;
     const char *noms[4]   = {"Niveau 1","Niveau 2","Niveau 3","Boss"};
     int seuils[4]         = {HS_NIV1, HS_NIV2, HS_NIV3, HS_NIV4};
     while(!key[KEY_ENTER] && !key[KEY_ESC]){
         clear_bitmap(buf);
-        if(hs_bg) stretch_sprite(buf,hs_bg,0,0,LARGEUR,HAUTEUR);
+        if(hs_bg) stretch_sprite(buf,hs_bg,0,0,SCREEN_W,SCREEN_H);
         else      clear_to_color(buf, makecol(200,200,200));
         for(int i = 0; i < MAX_LEVELS; i++){
-            int sc = load_hs(i+1), iy = 150+i*65;
+            int sc = charger_hs(i+1), iy = 150+i*65;
             textprintf_centre_ex(buf,font,cx,iy,   makecol(0,0,0),-1,"%s  (objectif: %d)",noms[i],seuils[i]);
             if(sc > 0)
                 textprintf_centre_ex(buf,font,cx,iy+20,makecol(40,40,40),-1,"%d pts",sc);
             else
                 textprintf_centre_ex(buf,font,cx,iy+20,makecol(100,100,100),-1,"- aucun -");
         }
-        hline(buf, cx-120, HAUTEUR-45, cx+120, makecol(0,0,0));
-        textprintf_centre_ex(buf,font,cx,HAUTEUR-30,makecol(0,0,0),-1,"ENTREE pour revenir");
-        blit(buf, screen, 0, 0, 0, 0, LARGEUR, HAUTEUR);
+        hline(buf, cx-120, SCREEN_H-45, cx+120, makecol(0,0,0));
+        textprintf_centre_ex(buf,font,cx,SCREEN_H-30,makecol(0,0,0),-1,"ENTREE pour revenir");
+        blit(buf, screen, 0, 0, 0, 0, SCREEN_W, SCREEN_H);
         rest(16);
     }
     while(key[KEY_ENTER] || key[KEY_ESC]) rest(10);
@@ -373,28 +436,28 @@ void show_highscores(BITMAP *hs_bg){
 }
 
 /* ================================================================ bulles */
-int count_bulles(Bulle *b){
+int compter_bulles(Bulle *b){
     int n = 0;
     for(int i = 0; i < MAX_BULLES; i++) if(b[i].active) n++;
     return n;
 }
 
-void spawn_bulles(Bulle *b, int niv){
+void apparition_bulles(Bulle *b, int niv){
     for(int i = 0; i < MAX_BULLES; i++) b[i].active = 0;
     if(niv == 4){
-        int r = bubble_radius(32);
-        b[0] = (Bulle){rand()%(LARGEUR-r*2)+r, rand()%150+50, (rand()%2?2:-2), VY_BOUNCE, 32, 1, BOSS_HP_MAX};
+        int r = rayon_bulles(32);
+        b[0] = (Bulle){rand()%(SCREEN_W-r*2)+r, rand()%150+50, (rand()%2?2:-2), VY_BOUNCE, 32, 1, BOSS_HP_MAX};
     } else {
         int tailles[3][2] = {{8,0},{8,4},{16,8}};
         int nb[3]         = {1,2,2};
         for(int i = 0; i < nb[niv-1]; i++){
-            int t = tailles[niv-1][i], r = bubble_radius(t);
-            b[i] = (Bulle){rand()%(LARGEUR-r*2)+r, rand()%150+50, (rand()%2?2:-2), VY_BOUNCE, t, 1, 1};
+            int t = tailles[niv-1][i], r = rayon_bulles(t);
+            b[i] = (Bulle){rand()%(SCREEN_W-r*2)+r, rand()%150+50, (rand()%2?2:-2), VY_BOUNCE, t, 1, 1};
         }
     }
 }
 
-void split_bulle(Bulle *b, int idx){
+void separer_bulle(Bulle *b, int idx){
     int ns = b[idx].taille/2; if(ns < 2) return;
     int vx[2] = {-2, 2};
     for(int k=0, found=0; k<MAX_BULLES && found<2; k++)
@@ -402,13 +465,13 @@ void split_bulle(Bulle *b, int idx){
 }
 
 /* ================================================================ boutons bonus */
-void draw_bonus_buttons(BITMAP *buf,
+void bonus_boutons(BITMAP *buf,
     int used_r, int used_b, int used_v,
     int active_r, int active_b, int active_v,
     int timer_r, int timer_b, int timer_v)
 {
-    int cy = HAUTEUR-35;
-    int cxs[3] = {LARGEUR-130, LARGEUR-80, LARGEUR-30};
+    int cy = SCREEN_H-35;
+    int cxs[3] = {SCREEN_W-130, SCREEN_W-80, SCREEN_W-30};
     int cols[3];
     cols[0] = used_r ? makecol(80,80,80) : (active_r ? makecol(255,80,80)   : makecol(200,50,50));
     cols[1] = used_b ? makecol(80,80,80) : (active_b ? makecol(80,220,255)  : makecol(50,150,200));
@@ -426,22 +489,22 @@ void draw_bonus_buttons(BITMAP *buf,
 }
 
 /* ================================================================ jeu niveau */
-int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *bonus_used){
-    BITMAP *buf = create_bitmap(LARGEUR, HAUTEUR);
+int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *bonus_used){
+    BITMAP *buf = create_bitmap(SCREEN_W, SCREEN_H);
     BITMAP *bg  = a->bg[niv-1] ? a->bg[niv-1] : a->bg[0];
 
     int temps[4]    = {30, 45, 60, 75};
     int frames_left = temps[niv-1] * 60;
 
     const int HW = HOMER_W, HH = HOMER_H;
-    int hx = LARGEUR/2, hy = HAUTEUR - HH;
+    int hx = SCREEN_W/2, hy = SCREEN_H - HH;
     int dir_homer = 0;
 
     Tir   tirs[MAX_TIRS];
     for(int i = 0; i < MAX_TIRS; i++) tirs[i].active = 0;
 
     Bulle bulles[MAX_BULLES];
-    spawn_bulles(bulles, niv);
+    apparition_bulles(bulles, niv);
 
     int boss_hp    = (niv == 4) ? BOSS_HP_MAX : 0;
     int boss_shoot = 0;
@@ -455,7 +518,7 @@ int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *b
     int tir_compteur = 0;
     int score_niv    = 0;
 
-    countdown(buf, a);
+    compte_a_rebours(buf, a);
 
     while(!key[KEY_ESC] && !gameover && !gagne && !timeout){
 
@@ -467,7 +530,7 @@ int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *b
         if(key[KEY_RIGHT]){ hx += 8; dir_homer =  1; moved = 1; }
         if(!moved)          dir_homer = 0;
         if(hx < 0)          hx = 0;
-        if(hx > LARGEUR-HW) hx = LARGEUR-HW;
+        if(hx > SCREEN_W-HW) hx = SCREEN_W-HW;
 
         /* bonus */
         if(key[KEY_Q] && !bonus_used[0] && !active_r){ active_r=1; timer_r=DUR_BONUS; bonus_used[0]=1; }
@@ -507,20 +570,20 @@ int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *b
             if(!tirs[i].active) continue;
             tirs[i].x += tirs[i].vx;
             tirs[i].y += tirs[i].vy;
-            if(tirs[i].y<0 || tirs[i].x<0 || tirs[i].x>LARGEUR) tirs[i].active=0;
+            if(tirs[i].y<0 || tirs[i].x<0 || tirs[i].x>SCREEN_W) tirs[i].active=0;
         }
 
         /* mise a jour bulles */
         for(int i=0; i<MAX_BULLES; i++){
             if(!bulles[i].active) continue;
-            int r = bubble_radius(bulles[i].taille);
+            int r = rayon_bulles(bulles[i].taille);
             bulles[i].vy += 1;
             bulles[i].x  += bulles[i].vx;
             bulles[i].y  += bulles[i].vy;
-            if(bulles[i].y >= HAUTEUR-r*2){ bulles[i].y=HAUTEUR-r*2; bulles[i].vy=VY_BOUNCE; }
+            if(bulles[i].y >= SCREEN_H-r*2){ bulles[i].y=SCREEN_H-r*2; bulles[i].vy=VY_BOUNCE; }
             if(bulles[i].y < 0)           { bulles[i].y=0;           bulles[i].vy=1;         }
             if(bulles[i].x < 0)           { bulles[i].x=0;           bulles[i].vx=-bulles[i].vx; }
-            if(bulles[i].x > LARGEUR-r*2) { bulles[i].x=LARGEUR-r*2; bulles[i].vx=-bulles[i].vx; }
+            if(bulles[i].x > SCREEN_W-r*2) { bulles[i].x=SCREEN_W-r*2; bulles[i].vx=-bulles[i].vx; }
         }
 
         /* boss : boules de feu */
@@ -528,7 +591,7 @@ int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *b
             boss_shoot++;
             if(boss_shoot >= 60){
                 boss_shoot = 0;
-                int rb=bubble_radius(32), spawned=0;
+                int rb=rayon_bulles(32), spawned=0;
                 for(int k=1; k<MAX_BULLES && spawned<2; k++){
                     if(!bulles[k].active){
                         bulles[k]=(Bulle){bulles[0].x+rb, bulles[0].y+rb,
@@ -542,7 +605,7 @@ int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *b
         /* collisions tirs / bulles */
         for(int i=0; i<MAX_BULLES; i++){
             if(!bulles[i].active) continue;
-            int r = bubble_radius(bulles[i].taille);
+            int r = rayon_bulles(bulles[i].taille);
             for(int j=0; j<MAX_TIRS; j++){
                 if(!tirs[j].active) continue;
                 if(tirs[j].x > bulles[i].x && tirs[j].x < bulles[i].x+r*2 &&
@@ -555,7 +618,7 @@ int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *b
                         if(bulles[i].hp <= 0) bulles[i].active=0;
                     } else {
                         score_niv++; (*score_total)++;
-                        if(bulles[i].taille > 2 && niv != 4) split_bulle(bulles,i);
+                        if(bulles[i].taille > 2 && niv != 4) separer_bulle(bulles,i);
                         bulles[i].active = 0;
                     }
                     break;
@@ -563,13 +626,13 @@ int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *b
             }
         }
 
-        if(count_bulles(bulles) == 0){ gagne=1; continue; }
+        if(compter_bulles(bulles) == 0){ gagne=1; continue; }
 
         /* collision joueur / bulles */
         if(!immortal){
             for(int i=0; i<MAX_BULLES && !gameover; i++){
                 if(!bulles[i].active) continue;
-                int r = bubble_radius(bulles[i].taille);
+                int r = rayon_bulles(bulles[i].taille);
                 if(hx+HW>bulles[i].x && hx<bulles[i].x+r*2 &&
                    hy+HH>bulles[i].y && hy<bulles[i].y+r*2) gameover=1;
             }
@@ -577,7 +640,7 @@ int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *b
 
         /* ===== RENDU ===== */
         clear_bitmap(buf);
-        stretch_sprite(buf, bg, 0, 0, LARGEUR, HAUTEUR);
+        stretch_sprite(buf, bg, 0, 0, SCREEN_W, SCREEN_H);
 
         /* sprite Homer directionnel */
         BITMAP *homer_img;
@@ -600,7 +663,7 @@ int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *b
         /* bulles */
         for(int i=0; i<MAX_BULLES; i++){
             if(!bulles[i].active) continue;
-            int r = bubble_radius(bulles[i].taille), d = r*2;
+            int r = rayon_bulles(bulles[i].taille), d = r*2;
             BITMAP *img = NULL;
             if(niv == 4){ img = (bulles[i].taille==32) ? a->boss_img : a->feu_img; }
             else         { img = a->bulle_img; }
@@ -618,32 +681,32 @@ int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *b
         textprintf_ex(buf,font,10,22,makecol(255,255,0),-1,"Niveau: %d/%d",niv,MAX_LEVELS);
         textprintf_ex(buf,font,10,34,makecol(200,200,200),-1,"Joueur: %s",pseudo);
         int secs = frames_left/60;
-        textprintf_ex(buf,font,LARGEUR-120,10,
+        textprintf_ex(buf,font,SCREEN_W-120,10,
                       (secs<=10)?makecol(255,50,50):makecol(100,255,100),-1,"Temps: %d",secs);
 
         /* barre boss */
         if(niv == 4){
-            int bw=400, bh=20, bx=(LARGEUR-bw)/2, by=10;
+            int bw=400, bh=20, bx=(SCREEN_W-bw)/2, by=10;
             int fw = (boss_hp*bw)/BOSS_HP_MAX;
             rectfill(buf, bx, by, bx+bw, by+bh, makecol(80,80,80));
             if(fw > 0) rectfill(buf, bx, by, bx+fw, by+bh, makecol(220,0,0));
             rect(buf, bx, by, bx+bw, by+bh, makecol(255,255,255));
-            textprintf_centre_ex(buf,font,LARGEUR/2,by+bh+6,makecol(255,50,50),-1,
+            textprintf_centre_ex(buf,font,SCREEN_W/2,by+bh+6,makecol(255,50,50),-1,
                                  "BOSS HP : %d / %d",boss_hp,BOSS_HP_MAX);
         }
 
         /* invincible */
         if(immortal)
-            textprintf_centre_ex(buf,font,LARGEUR/2,HAUTEUR-60,
+            textprintf_centre_ex(buf,font,SCREEN_W/2,SCREEN_H-60,
                                  makecol(100,255,255),-1,"*** VOUS ETES INVINCIBLE ! ***");
 
         /* boutons bonus */
-        draw_bonus_buttons(buf,
+        bonus_boutons(buf,
             bonus_used[0], bonus_used[1], bonus_used[2],
             active_r, active_b, active_v,
             timer_r, timer_b, timer_v);
 
-        blit(buf, screen, 0, 0, 0, 0, LARGEUR, HAUTEUR);
+        blit(buf, screen, 0, 0, 0, 0, SCREEN_W, SCREEN_H);
         rest(16);
     }
 
@@ -652,20 +715,20 @@ int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *b
     if(key[KEY_ESC]){
         resultat = -1;
     } else if(gagne){
-        save_hs(niv, score_niv);
+        sauvegarder_hs(niv, score_niv);
         if(niv < MAX_LEVELS)
             resultat = 1;
         else {
-            show_victory(buf, bg, a->youwinn_bg, *score_total, pseudo);
+            afficher_victoire(buf, bg, a->youwinn_bg, *score_total, pseudo);
             resultat = 2;
         }
     } else if(timeout){
         /* musique s'arrete dans show_timeout, reprend a la fin */
-        show_timeout(buf, a->gameover_bg, score_niv, niv, pseudo, a);
+        afficher_timeout(buf, a->gameover_bg, score_niv, niv, pseudo, a);
         resultat = 0;
     } else {
         /* musique s'arrete dans show_gameover, reprend a la fin */
-        show_gameover(buf, a->gameover_bg, score_niv, niv, pseudo, a);
+        afficher_gameover(buf, a->gameover_bg, score_niv, niv, pseudo, a);
         resultat = 0;
     }
 
