@@ -10,6 +10,30 @@ int bubble_radius(int t){
     return 40;
 }
 
+/* ================================================================ musique
+   musique_start : lance la musique en boucle si elle n'est pas deja en cours.
+   musique_stop  : arrete la musique.
+   On utilise a->voice pour savoir si un canal est actif.              */
+void musique_start(Assets *a){
+    if(!a->musique_menu) return;
+    /* si deja en train de jouer, ne rien faire */
+    if(a->voice >= 0 && voice_get_position(a->voice) >= 0) return;
+    /* sinon (re)lancer */
+    if(a->voice >= 0){ deallocate_voice(a->voice); a->voice = -1; }
+    a->voice = play_sample(a->musique_menu, 220, 128, 1000, TRUE);
+}
+
+void musique_stop(Assets *a){
+    if(!a->musique_menu) return;
+    if(a->voice >= 0){
+        voice_stop(a->voice);
+        deallocate_voice(a->voice);
+        a->voice = -1;
+    } else {
+        stop_sample(a->musique_menu); /* securite */
+    }
+}
+
 /* ================================================================ highscores */
 void load_scores(int s[MAX_LEVELS]){
     for(int i = 0; i < MAX_LEVELS; i++) s[i] = 0;
@@ -41,10 +65,15 @@ void big_text(BITMAP *dst, const char *txt, int cx, int cy, int sc, int col){
             textprintf_ex(dst,font,sx+i*8*sc+px*sc,sy+py*sc,col,-1,"%c",txt[i]);
 }
 
-/* ================================================================ splash */
-void show_splash(BITMAP *bg){
+/* ================================================================ splash
+   MODIFIE : demarre la musique des la premiere image                   */
+void show_splash(BITMAP *bg, Assets *a){
     BITMAP *buf = create_bitmap(LARGEUR, HAUTEUR);
     while(keypressed()) readkey();
+
+    /* --- musique demarre ici --- */
+    musique_start(a);
+
     int t = 0;
     while(!key[KEY_ENTER] && !key[KEY_ESC]){
         clear_bitmap(buf);
@@ -125,9 +154,9 @@ void show_victory(BITMAP *buf, BITMAP *bg, BITMAP *win_bg, int score, const char
             int sx = rand()%LARGEUR, sy = (rand()%HAUTEUR + t*3)%HAUTEUR;
             int col;
             switch(i%4){
-                case 0: col=makecol(255,220,0);   break;
-                case 1: col=makecol(255,100,100);  break;
-                case 2: col=makecol(100,255,100);  break;
+                case 0: col=makecol(255,220,0);  break;
+                case 1: col=makecol(255,100,100);break;
+                case 2: col=makecol(100,255,100);break;
                 default:col=makecol(100,200,255);
             }
             circlefill(buf, sx, sy, 5, col);
@@ -143,9 +172,15 @@ void show_victory(BITMAP *buf, BITMAP *bg, BITMAP *win_bg, int score, const char
     while(key[KEY_ENTER] || key[KEY_ESC]) rest(10);
 }
 
-/* ================================================================ gameover / timeout */
-void show_gameover(BITMAP *buf, BITMAP *go_bg, int score, int niv, const char *pseudo){
+/* ================================================================ gameover
+   MODIFIE : arrete la musique a l'affichage, la relance au retour     */
+void show_gameover(BITMAP *buf, BITMAP *go_bg, int score, int niv,
+                   const char *pseudo, Assets *a){
     save_hs(niv, score);
+
+    /* --- stop musique --- */
+    musique_stop(a);
+
     while(!key[KEY_ENTER] && !key[KEY_ESC]){
         clear_bitmap(buf);
         if(go_bg) stretch_sprite(buf,go_bg,0,0,LARGEUR,HAUTEUR);
@@ -160,10 +195,20 @@ void show_gameover(BITMAP *buf, BITMAP *go_bg, int score, int niv, const char *p
         rest(16);
     }
     while(key[KEY_ENTER] || key[KEY_ESC]) rest(10);
+
+    /* --- reprend la musique pour le retour au menu --- */
+    musique_start(a);
 }
 
-void show_timeout(BITMAP *buf, BITMAP *go_bg, int score, int niv, const char *pseudo){
+/* ================================================================ timeout
+   MODIFIE : meme logique que gameover                                  */
+void show_timeout(BITMAP *buf, BITMAP *go_bg, int score, int niv,
+                  const char *pseudo, Assets *a){
     save_hs(niv, score);
+
+    /* --- stop musique --- */
+    musique_stop(a);
+
     while(!key[KEY_ENTER] && !key[KEY_ESC]){
         clear_bitmap(buf);
         if(go_bg) stretch_sprite(buf,go_bg,0,0,LARGEUR,HAUTEUR);
@@ -178,18 +223,18 @@ void show_timeout(BITMAP *buf, BITMAP *go_bg, int score, int niv, const char *ps
         rest(16);
     }
     while(key[KEY_ENTER] || key[KEY_ESC]) rest(10);
+
+    /* --- reprend la musique pour le retour au menu --- */
+    musique_start(a);
 }
 
-/* ================================================================ menu
-   MODIFIE : reçoit Assets* pour lancer/arreter la musique              */
+/* ================================================================ menu */
 int menu(Assets *a){
     BITMAP *bg  = a->nuages_bg;
     BITMAP *buf = create_bitmap(LARGEUR, HAUTEUR);
 
-    /* --- lancement musique en boucle --- */
-    int voice = -1;
-    if(a->musique_menu)
-        voice = play_sample(a->musique_menu, 220, 128, 1000, TRUE); /* TRUE = boucle */
+    /* s'assurer que la musique tourne pendant le menu */
+    musique_start(a);
 
     int choix = 0;
     const char *items[5] = {"JOUER","CHOISIR NIVEAU","REGLES DU JEU","HIGHSCORE","QUITTER"};
@@ -215,18 +260,11 @@ int menu(Assets *a){
         if(key[KEY_DOWN]){ choix=(choix+1)%5; rest(180); }
         if(key[KEY_UP])  { choix=(choix+4)%5; rest(180); }
         if(key[KEY_ENTER]){
-            /* --- arreter la musique avant de quitter le menu --- */
-            if(voice >= 0){ voice_stop(voice); deallocate_voice(voice); voice=-1; }
-            else if(a->musique_menu) stop_sample(a->musique_menu);
             destroy_bitmap(buf);
             return choix;
         }
         rest(16);
     }
-
-    /* ESC = quitter */
-    if(voice >= 0){ voice_stop(voice); deallocate_voice(voice); }
-    else if(a->musique_menu) stop_sample(a->musique_menu);
     destroy_bitmap(buf);
     return 4;
 }
@@ -395,11 +433,9 @@ int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *b
     int temps[4]    = {30, 45, 60, 75};
     int frames_left = temps[niv-1] * 60;
 
-    /* --- Homer : taille agrandie + direction --- */
-    /* HW / HH definissent la hitbox ET la taille d'affichage           */
     const int HW = HOMER_W, HH = HOMER_H;
     int hx = LARGEUR/2, hy = HAUTEUR - HH;
-    int dir_homer = 0; /* -1 = gauche, 0 = neutre, 1 = droite          */
+    int dir_homer = 0;
 
     Tir   tirs[MAX_TIRS];
     for(int i = 0; i < MAX_TIRS; i++) tirs[i].active = 0;
@@ -411,11 +447,8 @@ int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *b
     int boss_shoot = 0;
 
     int gameover = 0, gagne = 0, timeout = 0;
-
-    /* invincibilite de debut de niveau */
     int immortal = 1, immortal_debut = 120;
 
-    /* bonus */
     int active_r=0, active_b=0, active_v=0;
     int timer_r=0,  timer_b=0,  timer_v=0;
 
@@ -428,29 +461,27 @@ int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *b
 
         if(--frames_left <= 0){ timeout = 1; continue; }
 
-        /* --- deplacement + detection direction --- */
+        /* deplacement */
         int moved = 0;
         if(key[KEY_LEFT]) { hx -= 8; dir_homer = -1; moved = 1; }
         if(key[KEY_RIGHT]){ hx += 8; dir_homer =  1; moved = 1; }
-        if(!moved)          dir_homer = 0;   /* immobile → sprite neutre */
+        if(!moved)          dir_homer = 0;
         if(hx < 0)          hx = 0;
         if(hx > LARGEUR-HW) hx = LARGEUR-HW;
 
-        /* --- activation bonus --- */
+        /* bonus */
         if(key[KEY_Q] && !bonus_used[0] && !active_r){ active_r=1; timer_r=DUR_BONUS; bonus_used[0]=1; }
         if(key[KEY_S] && !bonus_used[1] && !active_b){ active_b=1; timer_b=DUR_BONUS; bonus_used[1]=1; }
         if(key[KEY_D] && !bonus_used[2] && !active_v){ active_v=1; timer_v=DUR_BONUS; bonus_used[2]=1; }
 
-        /* --- decompte bonus --- */
         if(active_r){ timer_r--; if(timer_r <= 0) active_r=0; }
         if(active_b){ timer_b--; if(timer_b <= 0) active_b=0; }
         if(active_v){ timer_v--; if(timer_v <= 0) active_v=0; }
 
-        /* --- invincibilite : debut de niveau OU bonus bleu --- */
         if(immortal_debut > 0){ immortal_debut--; immortal=1; }
         else                  { immortal = active_b ? 1 : 0;  }
 
-        /* --- tir automatique --- */
+        /* tir automatique */
         int interval = active_r ? TIR_RAFALE : TIR_NORMAL;
         tir_compteur++;
         if(tir_compteur >= interval){
@@ -471,7 +502,7 @@ int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *b
             }
         }
 
-        /* --- mise a jour tirs --- */
+        /* mise a jour tirs */
         for(int i=0; i<MAX_TIRS; i++){
             if(!tirs[i].active) continue;
             tirs[i].x += tirs[i].vx;
@@ -479,7 +510,7 @@ int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *b
             if(tirs[i].y<0 || tirs[i].x<0 || tirs[i].x>LARGEUR) tirs[i].active=0;
         }
 
-        /* --- mise a jour bulles --- */
+        /* mise a jour bulles */
         for(int i=0; i<MAX_BULLES; i++){
             if(!bulles[i].active) continue;
             int r = bubble_radius(bulles[i].taille);
@@ -492,7 +523,7 @@ int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *b
             if(bulles[i].x > LARGEUR-r*2) { bulles[i].x=LARGEUR-r*2; bulles[i].vx=-bulles[i].vx; }
         }
 
-        /* --- boss : lance 2 boules de feu toutes les 60 frames --- */
+        /* boss : boules de feu */
         if(niv == 4 && bulles[0].active){
             boss_shoot++;
             if(boss_shoot >= 60){
@@ -508,7 +539,7 @@ int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *b
             }
         }
 
-        /* --- collisions tirs / bulles --- */
+        /* collisions tirs / bulles */
         for(int i=0; i<MAX_BULLES; i++){
             if(!bulles[i].active) continue;
             int r = bubble_radius(bulles[i].taille);
@@ -534,7 +565,7 @@ int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *b
 
         if(count_bulles(bulles) == 0){ gagne=1; continue; }
 
-        /* --- collision joueur / bulles --- */
+        /* collision joueur / bulles */
         if(!immortal){
             for(int i=0; i<MAX_BULLES && !gameover; i++){
                 if(!bulles[i].active) continue;
@@ -548,26 +579,25 @@ int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *b
         clear_bitmap(buf);
         stretch_sprite(buf, bg, 0, 0, LARGEUR, HAUTEUR);
 
-        /* --- sprite Homer selon direction / invincibilite --- */
+        /* sprite Homer directionnel */
         BITMAP *homer_img;
         if(immortal){
-            /* toujours le sprite surpuissant si invincible */
             homer_img = a->homer_immortel;
         } else if(dir_homer > 0 && a->homer_droite){
             homer_img = a->homer_droite;
         } else if(dir_homer < 0 && a->homer_gauche){
             homer_img = a->homer_gauche;
         } else {
-            homer_img = a->homer;  /* neutre (immobile ou sprites manquants) */
+            homer_img = a->homer;
         }
         stretch_sprite(buf, homer_img, hx, hy, HW, HH);
 
-        /* --- tirs --- */
+        /* tirs */
         for(int i=0; i<MAX_TIRS; i++)
             if(tirs[i].active)
                 stretch_sprite(buf, a->donut, tirs[i].x, tirs[i].y, 30, 30);
 
-        /* --- bulles --- */
+        /* bulles */
         for(int i=0; i<MAX_BULLES; i++){
             if(!bulles[i].active) continue;
             int r = bubble_radius(bulles[i].taille), d = r*2;
@@ -583,7 +613,7 @@ int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *b
             }
         }
 
-        /* --- HUD --- */
+        /* HUD */
         textprintf_ex(buf,font,10,10,makecol(255,255,255),-1,"Score: %d",*score_total);
         textprintf_ex(buf,font,10,22,makecol(255,255,0),-1,"Niveau: %d/%d",niv,MAX_LEVELS);
         textprintf_ex(buf,font,10,34,makecol(200,200,200),-1,"Joueur: %s",pseudo);
@@ -591,7 +621,7 @@ int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *b
         textprintf_ex(buf,font,LARGEUR-120,10,
                       (secs<=10)?makecol(255,50,50):makecol(100,255,100),-1,"Temps: %d",secs);
 
-        /* --- barre de vie boss --- */
+        /* barre boss */
         if(niv == 4){
             int bw=400, bh=20, bx=(LARGEUR-bw)/2, by=10;
             int fw = (boss_hp*bw)/BOSS_HP_MAX;
@@ -602,12 +632,12 @@ int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *b
                                  "BOSS HP : %d / %d",boss_hp,BOSS_HP_MAX);
         }
 
-        /* --- message invincible --- */
+        /* invincible */
         if(immortal)
             textprintf_centre_ex(buf,font,LARGEUR/2,HAUTEUR-60,
                                  makecol(100,255,255),-1,"*** VOUS ETES INVINCIBLE ! ***");
 
-        /* --- boutons bonus --- */
+        /* boutons bonus */
         draw_bonus_buttons(buf,
             bonus_used[0], bonus_used[1], bonus_used[2],
             active_r, active_b, active_v,
@@ -630,10 +660,12 @@ int play_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *b
             resultat = 2;
         }
     } else if(timeout){
-        show_timeout(buf, a->gameover_bg, score_niv, niv, pseudo);
+        /* musique s'arrete dans show_timeout, reprend a la fin */
+        show_timeout(buf, a->gameover_bg, score_niv, niv, pseudo, a);
         resultat = 0;
     } else {
-        show_gameover(buf, a->gameover_bg, score_niv, niv, pseudo);
+        /* musique s'arrete dans show_gameover, reprend a la fin */
+        show_gameover(buf, a->gameover_bg, score_niv, niv, pseudo, a);
         resultat = 0;
     }
 

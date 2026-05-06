@@ -43,6 +43,8 @@ typedef struct {
     BITMAP *gameover_bg, *youwinn_bg, *highscore_bg;
     BITMAP *cd_attentifs, *cd_trois, *cd_deux, *cd_un;
     SAMPLE *musique_menu;                  /* NEW : generique Simpsons */
+    int voice;
+
 } Assets;
 
 /* ================================================================ prototypes utilitaires */
@@ -55,12 +57,14 @@ void save_hs(int niv, int score);
 
 /* ================================================================ prototypes affichage */
 void big_text(BITMAP *dst, const char *txt, int cx, int cy, int sc, int col);
-void show_splash(BITMAP *bg);
+void show_splash(BITMAP *bg, Assets *a);
 void countdown(BITMAP *buf, Assets *a);
 void saisir_pseudo(BITMAP *bg, char *pseudo, int maxlen);
 void show_victory(BITMAP *buf, BITMAP *bg, BITMAP *win_bg, int score, const char *pseudo);
-void show_gameover(BITMAP *buf, BITMAP *go_bg, int score, int niv, const char *pseudo);
-void show_timeout(BITMAP *buf, BITMAP *go_bg, int score, int niv, const char *pseudo);
+void show_gameover(BITMAP *buf, BITMAP *go_bg, int score, int niv,
+                   const char *pseudo, Assets *a);
+void show_timeout(BITMAP *buf, BITMAP *go_bg, int score, int niv,
+                  const char *pseudo, Assets *a);
 
 /* ================================================================ prototypes menus */
 int  menu(Assets *a);                      /* MODIFIE : reçoit Assets* pour la musique */

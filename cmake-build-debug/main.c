@@ -11,7 +11,14 @@ int main(void){
     set_color_depth(32);
     srand(time(NULL));
 
-    if(set_gfx_mode(GFX_AUTODETECT_WINDOWED, LARGEUR, HAUTEUR, 0, 0) != 0){
+    int deskw, deskh;
+    int result = get_desktop_resolution(&deskw, &deskh);
+
+    int ok = 0;
+    if (!ok) ok = set_gfx_mode(GFX_AUTODETECT_FULLSCREEN, deskw, deskh, 0, 0) == 0;
+    if (!ok) ok = set_gfx_mode(GFX_AUTODETECT_WINDOWED, LARGEUR, HAUTEUR, 0, 0) == 0;
+
+    if(!ok){
         printf("Erreur mode graphique\n");
         return -1;
     }
@@ -35,7 +42,7 @@ int main(void){
 
     a.donut          = load_bitmap("canette duff.bmp",              NULL);
     a.bulle_img      = load_bitmap("Balle simpson .bmp",            NULL);
-    a.boss_img       = load_bitmap("Boss.bmp",                      NULL);
+    a.boss_img       = load_bitmap("Boss finale.bmp",                      NULL);
     a.feu_img        = load_bitmap("Feux.bmp",                      NULL);
     a.cd_attentifs   = load_bitmap("attentifs.bmp",                 NULL);
     a.cd_trois       = load_bitmap("Troix.bmp",                     NULL);
@@ -68,15 +75,14 @@ int main(void){
     if(!a.homer_droite) allegro_message("'homer vers la droite.BMP' introuvable – sprite neutre utilise.");
     if(!a.homer_gauche) allegro_message("'homer vers la gauche.BMP' introuvable – sprite neutre utilise.");
     if(!a.bulle_img)    allegro_message("'Balle simpson .bmp' introuvable.");
-    if(!a.boss_img)     allegro_message("'Boss.bmp' introuvable.");
+    if(!a.boss_img)     allegro_message("'Boss finale.bmp' introuvable.");
     if(!a.feu_img)      allegro_message("'Feux.bmp' introuvable.");
     if(!a.gameover_bg)  allegro_message("'Fonds d'ecran game over.bmp' introuvable.");
     if(!a.youwinn_bg)   allegro_message("'You win.bmp' introuvable.");
     if(!a.highscore_bg) allegro_message("'moto en feu.bmp' introuvable.");
 
     /* ---- splash puis boucle principale ---- */
-    show_splash(a.menu_bg);
-
+    show_splash(a.menu_bg, &a);
     while(1){
         int niv = 1, sc = 0;
         int choix = menu(&a);  /* MODIFIE : passe &a pour la musique */
