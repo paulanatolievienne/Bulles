@@ -7,8 +7,6 @@
 /* ================================================================ constantes */
 #define LARGEUR      800
 #define HAUTEUR      600
-#define MAX_TIRS     120
-#define MAX_BULLES   50
 #define MAX_LEVELS   4
 
 #define VY_BOUNCE    (-30)
@@ -26,11 +24,41 @@
 /* duree bonus 5s = 300 frames */
 #define DUR_BONUS    300
 
-/* ================================================================ types */
-typedef struct { int x,y,vx,vy,taille,active,hp; } Bulle;
+/* ================================================================ types listes chainees */
 
-/* chaque tir a sa propre vitesse x/y */
-typedef struct { int x,y,vx,vy,active; } Tir;
+/**
+ * @brief Noeud de la liste chainee des bulles.
+ */
+typedef struct NoeudBulle {
+    int x, y, vx, vy, taille, hp;
+    int actif; /* 0 = a supprimer au prochain nettoyage */
+    struct NoeudBulle *suivant;
+} NoeudBulle;
+
+/**
+ * @brief Liste chainee de bulles.
+ */
+typedef struct {
+    NoeudBulle *tete;
+    int compte; /* nombre de noeuds actifs */
+} ListeBulles;
+
+/**
+ * @brief Noeud de la liste chainee des tirs.
+ */
+typedef struct NoeudTir {
+    int x, y, vx, vy;
+    int actif;
+    struct NoeudTir *suivant;
+} NoeudTir;
+
+/**
+ * @brief Liste chainee de tirs.
+ */
+typedef struct {
+    NoeudTir *tete;
+    int compte;
+} ListeTirs;
 
 typedef struct {
     BITMAP *menu_bg, *nuages_bg, *bg[4];
@@ -263,8 +291,6 @@ static void show_regles(BITMAP *bg){
     while(!key[KEY_ENTER]&&!key[KEY_ESC]){
         clear_bitmap(buf);
         if(bg)stretch_sprite(buf,bg,0,0,LARGEUR,HAUTEUR);else clear_to_color(buf,makecol(0,0,120));
-
-
         for(int i=1;i<nb;i++){
             int col=(i==nb-1)?makecol(200,170,0):makecol(255,220,0);
             textprintf_centre_ex(buf,font,cx,85+(i-1)*17,col,-1,"%s",l[i]);
@@ -301,29 +327,128 @@ static void show_highscores(BITMAP *hs_bg){
     destroy_bitmap(buf);
 }
 
-/* ================================================================ bulles */
-static int count_bulles(Bulle *b){int n=0;for(int i=0;i<MAX_BULLES;i++)if(b[i].active)n++;return n;}
+/* ================================================================ gestion liste chainee bulles */
 
-static void spawn_bulles(Bulle *b,int niv){
-    for(int i=0;i<MAX_BULLES;i++)b[i].active=0;
-    if(niv==4){
-        int r=bubble_radius(32);
-        b[0]=(Bulle){rand()%(LARGEUR-r*2)+r,rand()%150+50,(rand()%2?2:-2),VY_BOUNCE,32,1,BOSS_HP_MAX};
-    }else{
-        int tailles[3][2]={{8,0},{8,4},{16,8}};
-        int nb[3]={1,2,2};
-        for(int i=0;i<nb[niv-1];i++){
-            int t=tailles[niv-1][i],r=bubble_radius(t);
-            b[i]=(Bulle){rand()%(LARGEUR-r*2)+r,rand()%150+50,(rand()%2?2:-2),VY_BOUNCE,t,1,1};
+/**
+ * @brief Ajoute une bulle en tete de liste.
+ * @return 1 si succes, 0 si echec malloc.
+ */
+static int bulles_ajouter(ListeBulles *l, int x, int y, int vx, int vy, int taille, int hp){
+    NoeudBulle *n = malloc(sizeof(NoeudBulle));
+    if(!n) return 0;
+    n->x=x; n->y=y; n->vx=vx; n->vy=vy; n->taille=taille; n->hp=hp; n->actif=1;
+    n->suivant = l->tete;
+    l->tete = n;
+    l->compte++;
+    return 1;
+}
+
+/**
+ * @brief Supprime les noeuds inactifs et libere leur memoire.
+ */
+static void bulles_nettoyer(ListeBulles *l){
+    NoeudBulle **p = &l->tete;
+    while(*p){
+        if(!(*p)->actif){
+            NoeudBulle *tmp = *p;
+            *p = tmp->suivant;
+            free(tmp);
+            l->compte--;
+        } else {
+            p = &(*p)->suivant;
         }
     }
 }
 
-static void split_bulle(Bulle *b,int idx){
-    int ns=b[idx].taille/2;if(ns<2)return;
-    int vx[2]={-2,2};
-    for(int k=0,found=0;k<MAX_BULLES&&found<2;k++)
-        if(!b[k].active){b[k]=(Bulle){b[idx].x,b[idx].y,vx[found],VY_BOUNCE,ns,1,1};found++;}
+/**
+ * @brief Libere tous les noeuds de la liste.
+ */
+static void bulles_liberer(ListeBulles *l){
+    NoeudBulle *n = l->tete;
+    while(n){
+        NoeudBulle *tmp = n->suivant;
+        free(n);
+        n = tmp;
+    }
+    l->tete = NULL;
+    l->compte = 0;
+}
+
+/* ================================================================ gestion liste chainee tirs */
+
+/**
+ * @brief Ajoute un tir en tete de liste.
+ * @return 1 si succes, 0 si echec malloc.
+ */
+static int tirs_ajouter(ListeTirs *l, int x, int y, int vx, int vy){
+    NoeudTir *n = malloc(sizeof(NoeudTir));
+    if(!n) return 0;
+    n->x=x; n->y=y; n->vx=vx; n->vy=vy; n->actif=1;
+    n->suivant = l->tete;
+    l->tete = n;
+    l->compte++;
+    return 1;
+}
+
+/**
+ * @brief Supprime les noeuds inactifs et libere leur memoire.
+ */
+static void tirs_nettoyer(ListeTirs *l){
+    NoeudTir **p = &l->tete;
+    while(*p){
+        if(!(*p)->actif){
+            NoeudTir *tmp = *p;
+            *p = tmp->suivant;
+            free(tmp);
+            l->compte--;
+        } else {
+            p = &(*p)->suivant;
+        }
+    }
+}
+
+/**
+ * @brief Libere tous les noeuds de la liste.
+ */
+static void tirs_liberer(ListeTirs *l){
+    NoeudTir *n = l->tete;
+    while(n){
+        NoeudTir *tmp = n->suivant;
+        free(n);
+        n = tmp;
+    }
+    l->tete = NULL;
+    l->compte = 0;
+}
+
+/* ================================================================ bulles : spawn et division */
+
+/**
+ * @brief Initialise la liste avec les bulles du niveau.
+ */
+static void spawn_bulles(ListeBulles *l, int niv){
+    bulles_liberer(l);
+    if(niv==4){
+        int r=bubble_radius(32);
+        bulles_ajouter(l, rand()%(LARGEUR-r*2)+r, rand()%150+50, (rand()%2?2:-2), VY_BOUNCE, 32, BOSS_HP_MAX);
+    } else {
+        int tailles[3][2]={{8,0},{8,4},{16,8}};
+        int nb[3]={1,2,2};
+        for(int i=0;i<nb[niv-1];i++){
+            int t=tailles[niv-1][i], r=bubble_radius(t);
+            bulles_ajouter(l, rand()%(LARGEUR-r*2)+r, rand()%150+50, (rand()%2?2:-2), VY_BOUNCE, t, 1);
+        }
+    }
+}
+
+/**
+ * @brief Ajoute deux bulles filles lors de la division d'une bulle.
+ */
+static void split_bulle(ListeBulles *l, NoeudBulle *b){
+    int ns = b->taille / 2;
+    if(ns < 2) return;
+    bulles_ajouter(l, b->x, b->y, -2, VY_BOUNCE, ns, 1);
+    bulles_ajouter(l, b->x, b->y,  2, VY_BOUNCE, ns, 1);
 }
 
 /* ================================================================ boutons bonus */
@@ -361,20 +486,17 @@ static int play_niveau(Assets *a,int niv,int *score_total,const char *pseudo,int
     const int HW=50,HH=50;
     int hx=LARGEUR/2,hy=HAUTEUR-HH;
 
-    Tir tirs[MAX_TIRS];
-    for(int i=0;i<MAX_TIRS;i++)tirs[i].active=0;
-
-    Bulle bulles[MAX_BULLES];
-    spawn_bulles(bulles,niv);
+    /* listes chainees */
+    ListeTirs  tirs   = {NULL, 0};
+    ListeBulles bulles = {NULL, 0};
+    spawn_bulles(&bulles, niv);
 
     int boss_hp=(niv==4)?BOSS_HP_MAX:0;
     int boss_shoot=0;
 
     int gameover=0,gagne=0,timeout=0;
-    /* invincibilite de debut de niveau */
     int immortal=1,immortal_debut=120;
 
-    /* bonus */
     int active_r=0,active_b=0,active_v=0;
     int timer_r=0,timer_b=0,timer_v=0;
 
@@ -403,130 +525,117 @@ static int play_niveau(Assets *a,int niv,int *score_total,const char *pseudo,int
         if(active_v){timer_v--;if(timer_v<=0)active_v=0;}
 
         /* invincibilite : debut de niveau OU bonus bleu */
-        if(immortal_debut>0){
-            immortal_debut--;
-            immortal=1;
-        }else{
-            immortal=active_b?1:0;
-        }
+        if(immortal_debut>0){immortal_debut--;immortal=1;}
+        else{immortal=active_b?1:0;}
 
         /* tir automatique */
         int interval=active_r?TIR_RAFALE:TIR_NORMAL;
         tir_compteur++;
         if(tir_compteur>=interval){
             tir_compteur=0;
-            /* directions : 1 tir droit, ou 3 si bonus violet */
             typedef struct{int vx,vy;}Dir;
             Dir dirs[3]={{0,-10},{-7,-7},{7,-7}};
             int nb_dirs=active_v?3:1;
-            int spawned=0;
-            for(int slot=0;slot<MAX_TIRS&&spawned<nb_dirs;slot++){
-                if(!tirs[slot].active){
-                    tirs[slot].active=1;
-                    tirs[slot].x=hx+HW/2;
-                    tirs[slot].y=hy;
-                    tirs[slot].vx=dirs[spawned].vx;
-                    tirs[slot].vy=dirs[spawned].vy;
-                    spawned++;
-                }
-            }
+            for(int d=0;d<nb_dirs;d++)
+                tirs_ajouter(&tirs, hx+HW/2, hy, dirs[d].vx, dirs[d].vy);
         }
 
         /* mise a jour tirs */
-        for(int i=0;i<MAX_TIRS;i++){
-            if(!tirs[i].active)continue;
-            tirs[i].x+=tirs[i].vx;
-            tirs[i].y+=tirs[i].vy;
-            if(tirs[i].y<0||tirs[i].x<0||tirs[i].x>LARGEUR)tirs[i].active=0;
+        for(NoeudTir *t=tirs.tete; t!=NULL; t=t->suivant){
+            if(!t->actif)continue;
+            t->x+=t->vx; t->y+=t->vy;
+            if(t->y<0||t->x<0||t->x>LARGEUR) t->actif=0;
         }
+        tirs_nettoyer(&tirs);
 
         /* mise a jour bulles */
-        for(int i=0;i<MAX_BULLES;i++){
-            if(!bulles[i].active)continue;
-            int r=bubble_radius(bulles[i].taille);
-            bulles[i].vy+=1;
-            bulles[i].x+=bulles[i].vx;
-            bulles[i].y+=bulles[i].vy;
-            if(bulles[i].y>=HAUTEUR-r*2){bulles[i].y=HAUTEUR-r*2;bulles[i].vy=VY_BOUNCE;}
-            if(bulles[i].y<0)           {bulles[i].y=0;bulles[i].vy=1;}
-            if(bulles[i].x<0)           {bulles[i].x=0;bulles[i].vx=-bulles[i].vx;}
-            if(bulles[i].x>LARGEUR-r*2) {bulles[i].x=LARGEUR-r*2;bulles[i].vx=-bulles[i].vx;}
+        for(NoeudBulle *b=bulles.tete; b!=NULL; b=b->suivant){
+            if(!b->actif)continue;
+            int r=bubble_radius(b->taille);
+            b->vy+=1;
+            b->x+=b->vx; b->y+=b->vy;
+            if(b->y>=HAUTEUR-r*2){b->y=HAUTEUR-r*2;b->vy=VY_BOUNCE;}
+            if(b->y<0)           {b->y=0;b->vy=1;}
+            if(b->x<0)           {b->x=0;b->vx=-b->vx;}
+            if(b->x>LARGEUR-r*2) {b->x=LARGEUR-r*2;b->vx=-b->vx;}
         }
 
         /* boss : lance 2 boules de feu toutes les 60 frames */
-        if(niv==4&&bulles[0].active){
-            boss_shoot++;
-            if(boss_shoot>=60){
-                boss_shoot=0;
-                int rb=bubble_radius(32),spawned=0;
-                for(int k=1;k<MAX_BULLES&&spawned<2;k++){
-                    if(!bulles[k].active){
-                        bulles[k]=(Bulle){bulles[0].x+rb,bulles[0].y+rb,spawned==0?-3:3,5,2,1,1};
-                        spawned++;
-                    }
+        if(niv==4){
+            NoeudBulle *boss=NULL;
+            for(NoeudBulle *b=bulles.tete; b!=NULL; b=b->suivant)
+                if(b->actif&&b->taille==32){boss=b;break;}
+            if(boss){
+                boss_shoot++;
+                if(boss_shoot>=60){
+                    boss_shoot=0;
+                    int rb=bubble_radius(32);
+                    bulles_ajouter(&bulles, boss->x+rb, boss->y+rb, -3, 5, 2, 1);
+                    bulles_ajouter(&bulles, boss->x+rb, boss->y+rb,  3, 5, 2, 1);
                 }
             }
         }
 
         /* collisions tirs / bulles */
-        for(int i=0;i<MAX_BULLES;i++){
-            if(!bulles[i].active)continue;
-            int r=bubble_radius(bulles[i].taille);
-            for(int j=0;j<MAX_TIRS;j++){
-                if(!tirs[j].active)continue;
-                if(tirs[j].x>bulles[i].x&&tirs[j].x<bulles[i].x+r*2&&
-                   tirs[j].y>bulles[i].y&&tirs[j].y<bulles[i].y+r*2){
-                    tirs[j].active=0;
-                    if(niv==4&&bulles[i].taille==32){
-                        bulles[i].hp--;boss_hp=bulles[i].hp;
-                        bulles[i].vy=VY_BOUNCE;
+        for(NoeudBulle *b=bulles.tete; b!=NULL; b=b->suivant){
+            if(!b->actif)continue;
+            int r=bubble_radius(b->taille);
+            for(NoeudTir *t=tirs.tete; t!=NULL; t=t->suivant){
+                if(!t->actif)continue;
+                if(t->x>b->x&&t->x<b->x+r*2&&
+                   t->y>b->y&&t->y<b->y+r*2){
+                    t->actif=0;
+                    if(niv==4&&b->taille==32){
+                        b->hp--; boss_hp=b->hp;
+                        b->vy=VY_BOUNCE;
                         score_niv++;(*score_total)++;
-                        if(bulles[i].hp<=0)bulles[i].active=0;
-                    }else{
+                        if(b->hp<=0) b->actif=0;
+                    } else {
                         score_niv++;(*score_total)++;
-                        if(bulles[i].taille>2&&niv!=4)split_bulle(bulles,i);
-                        bulles[i].active=0;
+                        if(b->taille>2&&niv!=4) split_bulle(&bulles,b);
+                        b->actif=0;
                     }
                     break;
                 }
             }
         }
+        /* nettoyage apres collisions : libere les noeuds inactifs */
+        bulles_nettoyer(&bulles);
+        tirs_nettoyer(&tirs);
 
-        if(count_bulles(bulles)==0){gagne=1;continue;}
+        if(bulles.compte==0){gagne=1;continue;}
 
         /* collision joueur / bulles */
         if(!immortal){
-            for(int i=0;i<MAX_BULLES&&!gameover;i++){
-                if(!bulles[i].active)continue;
-                int r=bubble_radius(bulles[i].taille);
-                if(hx+HW>bulles[i].x&&hx<bulles[i].x+r*2&&
-                   hy+HH>bulles[i].y&&hy<bulles[i].y+r*2)gameover=1;
+            for(NoeudBulle *b=bulles.tete; b!=NULL&&!gameover; b=b->suivant){
+                if(!b->actif)continue;
+                int r=bubble_radius(b->taille);
+                if(hx+HW>b->x&&hx<b->x+r*2&&
+                   hy+HH>b->y&&hy<b->y+r*2) gameover=1;
             }
         }
 
         /* ===== RENDU ===== */
         clear_bitmap(buf);
         stretch_sprite(buf,bg,0,0,LARGEUR,HAUTEUR);
-
-        /* homer normal ou surpuissant si invincible */
         stretch_sprite(buf,immortal?a->homer_immortel:a->homer,hx,hy,HW,HH);
 
         /* tirs */
-        for(int i=0;i<MAX_TIRS;i++)
-            if(tirs[i].active)stretch_sprite(buf,a->donut,tirs[i].x,tirs[i].y,30,30);
+        for(NoeudTir *t=tirs.tete; t!=NULL; t=t->suivant)
+            if(t->actif) stretch_sprite(buf,a->donut,t->x,t->y,30,30);
 
         /* bulles */
-        for(int i=0;i<MAX_BULLES;i++){
-            if(!bulles[i].active)continue;
-            int r=bubble_radius(bulles[i].taille),d=r*2;
+        for(NoeudBulle *b=bulles.tete; b!=NULL; b=b->suivant){
+            if(!b->actif)continue;
+            int r=bubble_radius(b->taille),d=r*2;
             BITMAP *img=NULL;
-            if(niv==4){img=(bulles[i].taille==32)?a->boss_img:a->feu_img;}
+            if(niv==4){img=(b->taille==32)?a->boss_img:a->feu_img;}
             else      {img=a->bulle_img;}
-            if(img)stretch_sprite(buf,img,bulles[i].x,bulles[i].y,d,d);
+            if(img)stretch_sprite(buf,img,b->x,b->y,d,d);
             else{
-                int col=(niv==4&&bulles[i].taille==32)?makecol(255,0,0):
+                int col=(niv==4&&b->taille==32)?makecol(255,0,0):
                         (niv==4)?makecol(255,150,0):makecol(0,150,255);
-                circlefill(buf,bulles[i].x+r,bulles[i].y+r,r,col);
+                circlefill(buf,b->x+r,b->y+r,r,col);
             }
         }
 
@@ -547,11 +656,9 @@ static int play_niveau(Assets *a,int niv,int *score_total,const char *pseudo,int
             textprintf_centre_ex(buf,font,LARGEUR/2,by+bh+6,makecol(255,50,50),-1,"BOSS HP : %d / %d",boss_hp,BOSS_HP_MAX);
         }
 
-        /* message invincible en bas */
         if(immortal)
             textprintf_centre_ex(buf,font,LARGEUR/2,HAUTEUR-60,makecol(100,255,255),-1,"*** VOUS ETES INVINCIBLE ! ***");
 
-        /* boutons bonus */
         draw_bonus_buttons(buf,
             bonus_used[0],bonus_used[1],bonus_used[2],
             active_r,active_b,active_v,
@@ -560,6 +667,10 @@ static int play_niveau(Assets *a,int niv,int *score_total,const char *pseudo,int
         blit(buf,screen,0,0,0,0,LARGEUR,HAUTEUR);
         rest(16);
     }
+
+    /* liberation memoire des listes */
+    bulles_liberer(&bulles);
+    tirs_liberer(&tirs);
 
     int resultat;
     if(key[KEY_ESC]){
@@ -577,4 +688,3 @@ static int play_niveau(Assets *a,int niv,int *score_total,const char *pseudo,int
     destroy_bitmap(buf);
     return resultat;
 }
-
