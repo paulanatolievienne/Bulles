@@ -47,6 +47,164 @@ void sauvegarder_hs(int niv, int score){
     if(f){ for(int i = 0; i < MAX_LEVELS; i++) fprintf(f,"%d ",s[i]); fclose(f); }
 }
 
+/* ================================================================ sauvegarde parties */
+
+/**
+ * @brief Sauvegarde ou met a jour la partie du joueur dans sauvegardes.txt.
+ *        Format par ligne : pseudo;niveau;score
+ */
+void sauvegarder_partie(const char *pseudo, int niv, int score){
+    char pseudos[MAX_SAUVEGARDES][MAX_PSEUDO];
+    int  niveaux[MAX_SAUVEGARDES];
+    int  scores_sv[MAX_SAUVEGARDES];
+    int  nb = 0;
+
+    FILE *f = fopen(SAVE_FILE, "r");
+    if(f){
+        char ligne[128];
+        while(nb < MAX_SAUVEGARDES && fgets(ligne, sizeof(ligne), f)){
+            char p[MAX_PSEUDO]; int v, s;
+            if(sscanf(ligne, "%31[^;];%d;%d", p, &v, &s) == 3){
+                strncpy(pseudos[nb], p, MAX_PSEUDO-1);
+                pseudos[nb][MAX_PSEUDO-1] = '\0';
+                niveaux[nb]   = v;
+                scores_sv[nb] = s;
+                nb++;
+            }
+        }
+        fclose(f);
+    }
+
+    /* mise a jour si le pseudo existe, sinon ajout */
+    int trouve = -1;
+    for(int i = 0; i < nb; i++)
+        if(strcmp(pseudos[i], pseudo) == 0){ trouve = i; break; }
+
+    if(trouve >= 0){
+        niveaux[trouve]   = niv;
+        scores_sv[trouve] = score;
+    } else if(nb < MAX_SAUVEGARDES){
+        strncpy(pseudos[nb], pseudo, MAX_PSEUDO-1);
+        pseudos[nb][MAX_PSEUDO-1] = '\0';
+        niveaux[nb]   = niv;
+        scores_sv[nb] = score;
+        nb++;
+    }
+
+    f = fopen(SAVE_FILE, "w");
+    if(f){
+        for(int i = 0; i < nb; i++)
+            fprintf(f, "%s;%d;%d\n", pseudos[i], niveaux[i], scores_sv[i]);
+        fclose(f);
+    }
+}
+
+/**
+ * @brief Cherche la sauvegarde d'un pseudo dans sauvegardes.txt.
+ * @return 1 si trouvee, 0 sinon.
+ */
+int charger_partie(const char *pseudo, int *niv_out, int *score_out){
+    FILE *f = fopen(SAVE_FILE, "r");
+    if(!f) return 0;
+    char ligne[128];
+    while(fgets(ligne, sizeof(ligne), f)){
+        char p[MAX_PSEUDO]; int v, s;
+        if(sscanf(ligne, "%31[^;];%d;%d", p, &v, &s) == 3){
+            if(strcmp(p, pseudo) == 0){
+                *niv_out   = v;
+                *score_out = s;
+                fclose(f);
+                return 1;
+            }
+        }
+    }
+    fclose(f);
+    return 0;
+}
+
+/**
+ * @brief Ecran de reprise : saisie du pseudo puis chargement de la sauvegarde.
+ *        Retourne *niv_out == 0 si annule (ESC).
+ */
+void reprendre_partie(BITMAP *bg, char *pseudo_out, int maxlen, int *niv_out, int *score_out){
+    BITMAP *buf = create_bitmap(SCREEN_W, SCREEN_H);
+    char pseudo[MAX_PSEUDO] = "";
+    int len = 0, blink = 0;
+    int etat = 0;   /* 0=saisie  1=trouve  2=non trouve */
+    int msg_timer = 0;
+
+    while(keypressed()) readkey();
+    int pw=420, ph=230, px=(SCREEN_W-pw)/2, py=(SCREEN_H-ph)/2;
+
+    *niv_out = 0;
+
+    while(1){
+        blink++;
+
+        if(etat == 0 && keypressed()){
+            int k = readkey(); int asc = k & 0xFF; int sc = (k >> 8) & 0xFF;
+            if(sc == KEY_ESC){ destroy_bitmap(buf); return; }
+            if(sc == KEY_ENTER && len > 0){
+                int nv = 0, sv = 0;
+                if(charger_partie(pseudo, &nv, &sv)){
+                    strncpy(pseudo_out, pseudo, maxlen-1);
+                    pseudo_out[maxlen-1] = '\0';
+                    *niv_out   = nv;
+                    *score_out = sv;
+                    etat = 1; msg_timer = 120;
+                } else {
+                    etat = 2; msg_timer = 150;
+                }
+            } else if(sc == KEY_BACKSPACE && len > 0){
+                pseudo[--len] = '\0';
+            } else if(asc >= 32 && asc < 127 && len < maxlen-1){
+                pseudo[len++] = (char)asc;
+                pseudo[len]   = '\0';
+            }
+        }
+
+        if(msg_timer > 0){
+            msg_timer--;
+            if(msg_timer == 0){
+                if(etat == 1){ destroy_bitmap(buf); return; } /* partie trouvee */
+                etat = 0; /* reessayer */
+            }
+        }
+
+        /* rendu */
+        clear_bitmap(buf);
+        stretch_sprite(buf, bg, 0, 0, SCREEN_W, SCREEN_H);
+        rectfill(buf, px, py, px+pw, py+ph, makecol(0,0,0));
+        rect(buf,    px, py, px+pw, py+ph, makecol(255,220,0));
+
+        textprintf_centre_ex(buf,font,SCREEN_W/2,py+20, makecol(255,220,0),-1,"REPRENDRE UNE PARTIE");
+        hline(buf, px+10, py+40, px+pw-10, makecol(255,220,0));
+        textprintf_centre_ex(buf,font,SCREEN_W/2,py+65, makecol(200,200,200),-1,"Entrez votre pseudo :");
+
+        char disp[MAX_PSEUDO+2];
+        snprintf(disp, sizeof(disp), (blink/30)%2==0 ? "%s_" : "%s ", pseudo);
+        textprintf_centre_ex(buf,font,SCREEN_W/2,py+95, makecol(255,255,255),-1,"%s",disp);
+
+        if(etat == 1){
+            textprintf_centre_ex(buf,font,SCREEN_W/2,py+140,makecol(100,255,100),-1,
+                                 "Partie trouvee !  Niveau %d  Score %d",*niv_out,*score_out);
+            textprintf_centre_ex(buf,font,SCREEN_W/2,py+162,makecol(200,200,200),-1,
+                                 "Lancement dans %ds...", msg_timer/60+1);
+        } else if(etat == 2){
+            textprintf_centre_ex(buf,font,SCREEN_W/2,py+140,makecol(255,80,80),-1,
+                                 "Aucune sauvegarde pour \"%s\"",pseudo);
+            textprintf_centre_ex(buf,font,SCREEN_W/2,py+162,makecol(200,200,200),-1,
+                                 "Reessayez...");
+        } else {
+            textprintf_centre_ex(buf,font,SCREEN_W/2,py+195,makecol(180,180,180),-1,
+                                 "ENTREE = charger     ESC = retour");
+        }
+
+        blit(buf, screen, 0, 0, 0, 0, SCREEN_W, SCREEN_H);
+        rest(16);
+    }
+}
+
 /* ================================================================ grand texte */
 void grd_texte(BITMAP *dst, const char *txt, int cx, int cy, int sc, int col){
     int len = strlen(txt);
@@ -216,10 +374,10 @@ int menu(Assets *a){
     musique_start(a);
 
     int choix    = 0;
-    int nb_items = 5;
-    int spacing  = 52;
+    int nb_items = 6;
+    int spacing  = 48;
     int cx       = SCREEN_W / 2;
-    const char *items[] = {"JOUER","CHOISIR NIVEAU","REGLES DU JEU","HIGHSCORE","QUITTER"};
+    const char *items[] = {"JOUER","REPRENDRE PARTIE","CHOISIR NIVEAU","REGLES DU JEU","HIGHSCORE","QUITTER"};
 
     while(key[KEY_ENTER]) rest(10);
 
@@ -246,7 +404,7 @@ int menu(Assets *a){
         rest(16);
     }
     destroy_bitmap(buf);
-    return 4;
+    return 5; /* QUITTER */
 }
 
 /* ================================================================ choisir niveau */
@@ -735,9 +893,10 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
         resultat = -1;
     } else if(gagne){
         sauvegarder_hs(niv, score_niv);
-        if(niv < MAX_LEVELS)
+        if(niv < MAX_LEVELS){
+            sauvegarder_partie(pseudo, niv+1, *score_total);
             resultat = 1;
-        else {
+        } else {
             afficher_victoire(buf, bg, a->youwinn_bg, *score_total, pseudo);
             resultat = 2;
         }

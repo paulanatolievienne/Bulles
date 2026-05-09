@@ -19,6 +19,11 @@
 #define HS_NIV3  36
 #define HS_NIV4  66
 
+/* sauvegarde parties */
+#define SAVE_FILE        "sauvegardes.txt"
+#define MAX_PSEUDO       32
+#define MAX_SAUVEGARDES  50
+
 /* tir normal 0.4s = 24 frames ; rafale 0.3s = 8 frames */
 #define TIR_NORMAL   24
 #define TIR_RAFALE   8
@@ -58,6 +63,10 @@ void musique_stop(Assets *a);
 void charger_scores(int s[MAX_LEVELS]);
 int  charger_hs(int niv);
 void sauvegarder_hs(int niv, int score);
+
+void sauvegarder_partie(const char *pseudo, int niv, int score);
+int  charger_partie(const char *pseudo, int *niv_out, int *score_out);
+void reprendre_partie(BITMAP *bg, char *pseudo_out, int maxlen, int *niv_out, int *score_out);
 
 void grd_texte(BITMAP *dst, const char *txt, int cx, int cy, int sc, int col);
 void afficher_splash(BITMAP *bg, Assets *a);

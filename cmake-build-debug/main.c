@@ -87,6 +87,7 @@ int main(void){
         int choix = menu(&a);
 
         if(choix == 0){
+            /* JOUER : nouvelle partie */
             char pseudo[32] = "";
             saisir_pseudo(a.nuages_bg, pseudo, sizeof(pseudo));
             if(!strlen(pseudo)) strcpy(pseudo, "Joueur");
@@ -97,6 +98,20 @@ int main(void){
                 res = jouer_niveau(&a, n, &score_total, pseudo, bonus_used);
 
         } else if(choix == 1){
+            /* REPRENDRE PARTIE : chargement par pseudo */
+            char pseudo[32] = "";
+            int niv_save = 0, score_save = 0;
+            reprendre_partie(a.nuages_bg, pseudo, sizeof(pseudo), &niv_save, &score_save);
+            if(niv_save > 0){
+                int score_total = score_save;
+                int bonus_used[3] = {0,0,0};
+                int res = 1;
+                for(int n = niv_save; n <= MAX_LEVELS && res == 1; n++)
+                    res = jouer_niveau(&a, n, &score_total, pseudo, bonus_used);
+            }
+
+        } else if(choix == 2){
+            /* CHOISIR NIVEAU */
             choisir_niveau(a.nuages_bg, &niv, &sc);
             if(niv != 0){
                 char pseudo[32] = "Joueur";
@@ -106,12 +121,12 @@ int main(void){
                 for(int n = niv; n <= MAX_LEVELS && res == 1; n++)
                     res = jouer_niveau(&a, n, &score_total, pseudo, bonus_used);
             }
-        } else if(choix == 2){
-            afficher_regles(a.nuages_bg);
         } else if(choix == 3){
+            afficher_regles(a.nuages_bg);
+        } else if(choix == 4){
             afficher_highscores(a.highscore_bg);
         } else {
-            break;
+            break; /* QUITTER (choix == 5) ou ESC */
         }
     }
 
