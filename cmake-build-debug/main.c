@@ -6,17 +6,17 @@ int main(void){
     allegro_init();
     install_keyboard();
     install_timer();
-    install_sound(DIGI_AUTODETECT, MIDI_AUTODETECT, NULL); /* NEW : son */
+    install_sound(DIGI_AUTODETECT, MIDI_AUTODETECT, NULL);
 
     set_color_depth(32);
     srand(time(NULL));
 
     int deskw, deskh;
-    int result = get_desktop_resolution(&deskw, &deskh);
+    get_desktop_resolution(&deskw, &deskh);
 
     int ok = 0;
-    if (!ok) ok = set_gfx_mode(GFX_AUTODETECT_FULLSCREEN, deskw, deskh, 0, 0) == 0;
-    if (!ok) ok = set_gfx_mode(GFX_AUTODETECT_WINDOWED, LARGEUR, HAUTEUR, 0, 0) == 0;
+    if(!ok) ok = set_gfx_mode(GFX_AUTODETECT_FULLSCREEN, deskw, deskh, 0, 0) == 0;
+    if(!ok) ok = set_gfx_mode(GFX_AUTODETECT_WINDOWED,   LARGEUR, HAUTEUR, 0, 0) == 0;
 
     if(!ok){
         printf("Erreur mode graphique\n");
@@ -25,6 +25,7 @@ int main(void){
 
     Assets a;
     memset(&a, 0, sizeof(a));
+    a.voice = -1;
 
     /* ---- bitmaps ---- */
     a.menu_bg        = load_bitmap("les simpson fonds d'ecran.bmp", NULL);
@@ -34,15 +35,14 @@ int main(void){
     a.bg[2]          = load_bitmap("Canapé 2 .bmp",                 NULL);
     a.bg[3]          = load_bitmap("Canapée niv 4.BMP",             NULL);
 
-    /* Homer : sprites de base + directionnels */
     a.homer          = load_bitmap("homer.bmp",                     NULL);
     a.homer_immortel = load_bitmap("Homer surpuissant .bmp",        NULL);
-    a.homer_droite   = load_bitmap("Homer vers la droite.bmp",      NULL); /* NEW */
-    a.homer_gauche   = load_bitmap("Homer vers la gauche.bmp",      NULL); /* NEW */
+    a.homer_droite   = load_bitmap("Homer vers la droite.bmp",      NULL);
+    a.homer_gauche   = load_bitmap("Homer vers la gauche.bmp",      NULL);
 
     a.donut          = load_bitmap("canette duff.bmp",              NULL);
     a.bulle_img      = load_bitmap("Balle simpson .bmp",            NULL);
-    a.boss_img       = load_bitmap("Boss finale.bmp",                      NULL);
+    a.boss_img       = load_bitmap("Boss finale.bmp",               NULL);
     a.feu_img        = load_bitmap("Feux.bmp",                      NULL);
     a.cd_attentifs   = load_bitmap("attentifs.bmp",                 NULL);
     a.cd_trois       = load_bitmap("Troix.bmp",                     NULL);
@@ -52,9 +52,7 @@ int main(void){
     a.youwinn_bg     = load_bitmap("You win.bmp",                   NULL);
     a.highscore_bg   = load_bitmap("moto en feu.bmp",               NULL);
 
-    /* ---- son : generique Simpsons ---- */
-    /* Mets ton fichier WAV dans le meme dossier que l'exe.             */
-    /* Noms testes dans l'ordre ; le premier trouve est utilise.        */
+    /* ---- son ---- */
     a.musique_menu = load_sample("generique.wav");
     if(!a.musique_menu) a.musique_menu = load_sample("simpsons.wav");
     if(!a.musique_menu) a.musique_menu = load_sample("generique_simpsons.wav");
@@ -72,8 +70,8 @@ int main(void){
     if(!a.bg[1])        allegro_message("'canapé homer.bmp' introuvable.");
     if(!a.bg[2])        allegro_message("'Canapé 2 .bmp' introuvable.");
     if(!a.bg[3])        allegro_message("'Canapée niv 4.BMP' introuvable.");
-    if(!a.homer_droite) allegro_message("'homer vers la droite.BMP' introuvable – sprite neutre utilise.");
-    if(!a.homer_gauche) allegro_message("'homer vers la gauche.BMP' introuvable – sprite neutre utilise.");
+    if(!a.homer_droite) allegro_message("'Homer vers la droite.bmp' introuvable - sprite neutre utilise.");
+    if(!a.homer_gauche) allegro_message("'Homer vers la gauche.bmp' introuvable - sprite neutre utilise.");
     if(!a.bulle_img)    allegro_message("'Balle simpson .bmp' introuvable.");
     if(!a.boss_img)     allegro_message("'Boss finale.bmp' introuvable.");
     if(!a.feu_img)      allegro_message("'Feux.bmp' introuvable.");
@@ -83,16 +81,17 @@ int main(void){
 
     /* ---- splash puis boucle principale ---- */
     afficher_splash(a.menu_bg, &a);
+
     while(1){
         int niv = 1, sc = 0;
-        int choix = menu(&a);  /* MODIFIE : passe &a pour la musique */
+        int choix = menu(&a);
 
         if(choix == 0){
             char pseudo[32] = "";
             saisir_pseudo(a.nuages_bg, pseudo, sizeof(pseudo));
             if(!strlen(pseudo)) strcpy(pseudo, "Joueur");
             int score_total = 0;
-            int bonus_used[3] = {0, 0, 0};
+            int bonus_used[3] = {0,0,0};
             int res = 1;
             for(int n = 1; n <= MAX_LEVELS && res == 1; n++)
                 res = jouer_niveau(&a, n, &score_total, pseudo, bonus_used);
@@ -102,7 +101,7 @@ int main(void){
             if(niv != 0){
                 char pseudo[32] = "Joueur";
                 int score_total = sc;
-                int bonus_used[3] = {0, 0, 0};
+                int bonus_used[3] = {0,0,0};
                 int res = 1;
                 for(int n = niv; n <= MAX_LEVELS && res == 1; n++)
                     res = jouer_niveau(&a, n, &score_total, pseudo, bonus_used);
