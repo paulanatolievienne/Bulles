@@ -88,7 +88,7 @@ int main(void){
         int choix = menu(&a);
 
         if(choix == 0){
-            /* JOUER : nouvelle partie */
+            /* JOUER : nouvelle partie 1 joueur */
             char pseudo[32] = "";
             saisir_pseudo(a.nuages_bg, pseudo, sizeof(pseudo));
             if(!strlen(pseudo)) strcpy(pseudo, "Joueur");
@@ -99,7 +99,19 @@ int main(void){
                 res = jouer_niveau(&a, n, &score_total, pseudo, bonus_used);
 
         } else if(choix == 1){
-            /* REPRENDRE PARTIE : chargement par pseudo */
+            /* 2 JOUEURS : co-op */
+            char pseudo1[32] = "", pseudo2[32] = "";
+            saisir_pseudo(a.nuages_bg, pseudo1, sizeof(pseudo1));
+            if(!strlen(pseudo1)) strcpy(pseudo1, "Joueur1");
+            saisir_pseudo(a.nuages_bg, pseudo2, sizeof(pseudo2));
+            if(!strlen(pseudo2)) strcpy(pseudo2, "Joueur2");
+            int score_total = 0;
+            int res = 1;
+            for(int n = 1; n <= MAX_LEVELS && res == 1; n++)
+                res = jouer_niveau_2joueurs(&a, n, &score_total, pseudo1, pseudo2);
+
+        } else if(choix == 2){
+            /* REPRENDRE PARTIE */
             char pseudo[32] = "";
             int niv_save = 0, score_save = 0;
             reprendre_partie(a.nuages_bg, pseudo, sizeof(pseudo), &niv_save, &score_save);
@@ -111,7 +123,7 @@ int main(void){
                     res = jouer_niveau(&a, n, &score_total, pseudo, bonus_used);
             }
 
-        } else if(choix == 2){
+        } else if(choix == 3){
             /* CHOISIR NIVEAU */
             choisir_niveau(a.nuages_bg, &niv, &sc);
             if(niv != 0){
@@ -122,12 +134,12 @@ int main(void){
                 for(int n = niv; n <= MAX_LEVELS && res == 1; n++)
                     res = jouer_niveau(&a, n, &score_total, pseudo, bonus_used);
             }
-        } else if(choix == 3){
-            afficher_regles(a.nuages_bg);
         } else if(choix == 4){
+            afficher_regles(a.nuages_bg);
+        } else if(choix == 5){
             afficher_highscores(a.highscore_bg);
         } else {
-            break; /* QUITTER (choix == 5) ou ESC */
+            break; /* QUITTER (choix == 6) ou ESC */
         }
     }
 

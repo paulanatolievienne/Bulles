@@ -119,5 +119,6 @@ void bonus_boutons(BITMAP *buf,
     int timer_r, int timer_b, int timer_v);
 
 int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *bonus_used);
+int jouer_niveau_2joueurs(Assets *a, int niv, int *score_total, const char *pseudo1, const char *pseudo2);
 
 #endif /* JEU_H */
