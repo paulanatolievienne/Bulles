@@ -654,6 +654,50 @@ static void bonus_tomb_liberer(ListeBonus *l){
     l->tete = NULL; l->compte = 0;
 }
 
+/* ================================================================ ecran fin de niveau */
+static int ecran_fin_niveau(BITMAP *buf, BITMAP *bg, int niv, int score, const char *pseudo){
+    const char *items[] = {"CONTINUER", "RETOUR AU MENU", "QUITTER"};
+    int nb_items = 3, choix = 0;
+    while(key[KEY_ENTER]) rest(10);
+
+    int pw=420, ph=240, px=(SCREEN_W-pw)/2, py=(SCREEN_H-ph)/2;
+
+    while(1){
+        clear_bitmap(buf);
+        stretch_sprite(buf, bg, 0, 0, SCREEN_W, SCREEN_H);
+        rectfill(buf, px, py, px+pw, py+ph, makecol(0,0,0));
+        rect(buf,    px, py, px+pw, py+ph, makecol(255,220,0));
+        textprintf_centre_ex(buf,font,SCREEN_W/2,py+15,makecol(255,220,0),-1,
+            "NIVEAU %d TERMINE !", niv);
+        hline(buf, px+10, py+32, px+pw-10, makecol(255,220,0));
+        textprintf_centre_ex(buf,font,SCREEN_W/2,py+52,makecol(200,200,200),-1,
+            "%s   Score : %d", pseudo, score);
+
+        for(int i = 0; i < nb_items; i++){
+            int iy = py + 95 + i * 42;
+            if(choix == i)
+                textprintf_centre_ex(buf,font,SCREEN_W/2,iy,makecol(255,255,0),-1,"> %s <",items[i]);
+            else
+                textprintf_centre_ex(buf,font,SCREEN_W/2,iy,makecol(255,220,0),-1,"%s",items[i]);
+        }
+
+        hline(buf, px+10, py+ph-30, px+pw-10, makecol(200,170,0));
+        textprintf_centre_ex(buf,font,SCREEN_W/2,py+ph-15,makecol(200,170,0),-1,
+            "HAUT/BAS   ENTREE");
+        blit(buf, screen, 0, 0, 0, 0, SCREEN_W, SCREEN_H);
+
+        if(key[KEY_DOWN]){ choix = (choix+1) % nb_items;        rest(180); }
+        if(key[KEY_UP])  { choix = (choix-1+nb_items)%nb_items; rest(180); }
+        if(key[KEY_ENTER]){
+            while(key[KEY_ENTER]) rest(10);
+            if(choix == 0) return 1;   /* continuer */
+            if(choix == 1) return 0;   /* menu      */
+            allegro_exit(); exit(0);   /* quitter   */
+        }
+        rest(16);
+    }
+}
+
 /* ================================================================ jouer niveau */
 int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *bonus_used){
     BITMAP *buf = create_bitmap(SCREEN_W, SCREEN_H);
@@ -995,7 +1039,7 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
         sauvegarder_hs(niv, score_niv);
         if(niv < MAX_LEVELS){
             sauvegarder_partie(pseudo, niv+1, *score_total);
-            resultat = 1;
+            resultat = ecran_fin_niveau(buf, bg, niv, *score_total, pseudo);
         } else {
             afficher_victoire(buf, bg, a->youwinn_bg, *score_total, pseudo);
             resultat = 2;
