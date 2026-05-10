@@ -461,8 +461,9 @@ void afficher_regles(BITMAP *bg){
         "        Niv3=60s  Boss=75s","",
         "- Invincible au debut du niveau","",
         "- Boss : 30 HP",
-        "- LASER VERT toutes les 10s !","",
-        "BONUS (1 utilisation chacun) :",
+        "- LASER VERT toutes les 10s !",
+        "- Niv 2+ : armes tombantes (R/B/T) !","",
+        "BONUS clavier (1 fois chacun) :",
         "  Q = Rafale rouge  (5s)",
         "  S = Invincible bleu ciel (5s)",
         "  D = Triple tir violet (5s)","",
@@ -594,6 +595,38 @@ static void dessiner_laser(BITMAP *buf, int lx, int frames_restants){
     vline(buf, lx+1, 0, SCREEN_H, col_coeur);
 }
 
+/* ================================================================ armes tombantes */
+
+static int bonus_tomb_ajouter(ListeBonus *l, int x, int y, int type){
+    NoeudBonus *n = malloc(sizeof(NoeudBonus));
+    if(!n) return 0;
+    n->x = x; n->y = y; n->type = type; n->actif = 1;
+    n->suivant = l->tete;
+    l->tete = n;
+    l->compte++;
+    return 1;
+}
+
+static void bonus_tomb_nettoyer(ListeBonus *l){
+    NoeudBonus **p = &l->tete;
+    while(*p){
+        if(!(*p)->actif){
+            NoeudBonus *tmp = *p;
+            *p = tmp->suivant;
+            free(tmp);
+            l->compte--;
+        } else {
+            p = &(*p)->suivant;
+        }
+    }
+}
+
+static void bonus_tomb_liberer(ListeBonus *l){
+    NoeudBonus *n = l->tete;
+    while(n){ NoeudBonus *tmp = n->suivant; free(n); n = tmp; }
+    l->tete = NULL; l->compte = 0;
+}
+
 /* ================================================================ jouer niveau */
 int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *bonus_used){
     BITMAP *buf = create_bitmap(SCREEN_W, SCREEN_H);
@@ -623,6 +656,9 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
 
     int tir_compteur = 0;
     int score_niv    = 0;
+
+    /* armes tombantes niveaux 2-3 */
+    ListeBonus bonus_tomb = {NULL, 0};
 
     /* ---- variables laser boss ---- */
     int laser_timer  = 0;   /* frames depuis le dernier laser             */
@@ -763,6 +799,9 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
                     } else {
                         score_niv++; (*score_total)++;
                         if(bulles[i].taille > 2 && niv != 4) separer_bulle(bulles,i);
+                        /* drop arme tombante : niveaux 2 et 3, chance aleatoire */
+                        if(niv >= 2 && niv != 4 && rand() % 100 < BONUS_CHANCE)
+                            bonus_tomb_ajouter(&bonus_tomb, bulles[i].x + r, bulles[i].y + r, rand()%3 + 1);
                         bulles[i].active = 0;
                     }
                     break;
@@ -781,6 +820,24 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
                    hy+HH > bulles[i].y && hy < bulles[i].y+r*2) gameover=1;
             }
         }
+
+        /* ---- armes tombantes : chute + ramassage ---- */
+        for(NoeudBonus *b = bonus_tomb.tete; b != NULL; b = b->suivant){
+            if(!b->actif) continue;
+            b->y += BONUS_VY;
+            if(b->y > SCREEN_H){ b->actif = 0; continue; }
+            /* collision AABB Homer / cercle bonus */
+            if(hx+HW > b->x - BONUS_RAYON && hx < b->x + BONUS_RAYON &&
+               hy+HH > b->y - BONUS_RAYON && hy < b->y + BONUS_RAYON){
+                switch(b->type){
+                    case BONUS_RAFALE:   active_r = 1; timer_r = DUR_BONUS; break;
+                    case BONUS_BOUCLIER: active_b = 1; timer_b = DUR_BONUS; immortal = 1; break;
+                    case BONUS_TRIPLE:   active_v = 1; timer_v = DUR_BONUS; break;
+                }
+                b->actif = 0;
+            }
+        }
+        bonus_tomb_nettoyer(&bonus_tomb);
 
         /* ---- collision joueur / laser ---- */
         /*
@@ -819,6 +876,20 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
         for(int i=0; i<MAX_TIRS; i++)
             if(tirs[i].active)
                 stretch_sprite(buf, a->donut, tirs[i].x, tirs[i].y, 30, 30);
+
+        /* armes tombantes */
+        for(NoeudBonus *b = bonus_tomb.tete; b != NULL; b = b->suivant){
+            if(!b->actif) continue;
+            int col; const char *ltr;
+            switch(b->type){
+                case BONUS_RAFALE:   col = makecol(220,50,50);  ltr = "R"; break;
+                case BONUS_BOUCLIER: col = makecol(50,150,220); ltr = "B"; break;
+                default:             col = makecol(170,80,220); ltr = "T"; break;
+            }
+            circlefill(buf, b->x, b->y, BONUS_RAYON, col);
+            circle(buf,     b->x, b->y, BONUS_RAYON, makecol(255,255,255));
+            textprintf_centre_ex(buf, font, b->x, b->y-3, makecol(255,255,255), -1, "%s", ltr);
+        }
 
         /* bulles / boss */
         for(int i=0; i<MAX_BULLES; i++){
@@ -886,6 +957,8 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
         blit(buf, screen, 0, 0, 0, 0, SCREEN_W, SCREEN_H);
         rest(16);
     }
+
+    bonus_tomb_liberer(&bonus_tomb);
 
     /* ===== fin de niveau ===== */
     int resultat;

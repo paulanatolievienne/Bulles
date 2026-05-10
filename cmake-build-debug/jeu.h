@@ -39,6 +39,24 @@
 #define LASER_DUREE     120
 #define LASER_LARGEUR   5
 
+/* armes tombantes (niveaux 2 et 3) */
+#define BONUS_RAFALE   1
+#define BONUS_BOUCLIER 2
+#define BONUS_TRIPLE   3
+#define BONUS_RAYON    15   /* rayon visuel et de collision en px */
+#define BONUS_VY       3    /* vitesse de chute en px/frame       */
+#define BONUS_CHANCE   35   /* probabilite en % de drop par bulle */
+
+typedef struct NoeudBonus {
+    int x, y, type, actif;
+    struct NoeudBonus *suivant;
+} NoeudBonus;
+
+typedef struct {
+    NoeudBonus *tete;
+    int compte;
+} ListeBonus;
+
 /* ================================================================ types */
 typedef struct { int x,y,vx,vy,taille,active,hp; } Bulle;
 typedef struct { int x,y,vx,vy,active; } Tir;
