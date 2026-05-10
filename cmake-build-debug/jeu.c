@@ -123,86 +123,113 @@ int charger_partie(const char *pseudo, int *niv_out, int *score_out){
 }
 
 /**
- * @brief Ecran de reprise : saisie du pseudo puis chargement de la sauvegarde.
- *        Retourne *niv_out == 0 si annule (ESC).
+ * @brief Ecran de reprise : affiche la liste de toutes les sauvegardes,
+ *        navigation HAUT/BAS, ENTREE pour charger, ESC pour annuler.
+ *        Retourne *niv_out == 0 si annule.
  */
 void reprendre_partie(BITMAP *bg, char *pseudo_out, int maxlen, int *niv_out, int *score_out){
-    BITMAP *buf = create_bitmap(SCREEN_W, SCREEN_H);
-    char pseudo[MAX_PSEUDO] = "";
-    int len = 0, blink = 0;
-    int etat = 0;   /* 0=saisie  1=trouve  2=non trouve */
-    int msg_timer = 0;
+    char pseudos[MAX_SAUVEGARDES][MAX_PSEUDO];
+    int  niveaux[MAX_SAUVEGARDES];
+    int  scores_sv[MAX_SAUVEGARDES];
+    int  nb = 0;
 
-    while(keypressed()) readkey();
-    int pw=420, ph=230, px=(SCREEN_W-pw)/2, py=(SCREEN_H-ph)/2;
+    FILE *f = fopen(SAVE_FILE, "r");
+    if(f){
+        char ligne[128];
+        while(nb < MAX_SAUVEGARDES && fgets(ligne, sizeof(ligne), f)){
+            char p[MAX_PSEUDO]; int v, s;
+            if(sscanf(ligne, "%31[^;];%d;%d", p, &v, &s) == 3){
+                strncpy(pseudos[nb], p, MAX_PSEUDO-1);
+                pseudos[nb][MAX_PSEUDO-1] = '\0';
+                niveaux[nb]   = v;
+                scores_sv[nb] = s;
+                nb++;
+            }
+        }
+        fclose(f);
+    }
 
     *niv_out = 0;
+    BITMAP *buf = create_bitmap(SCREEN_W, SCREEN_H);
+    while(keypressed()) readkey();
 
-    while(1){
-        blink++;
+    int pw = 500, px = (SCREEN_W - pw) / 2;
 
-        if(etat == 0 && keypressed()){
-            int k = readkey(); int asc = k & 0xFF; int sc = (k >> 8) & 0xFF;
-            if(sc == KEY_ESC){ destroy_bitmap(buf); return; }
-            if(sc == KEY_ENTER && len > 0){
-                int nv = 0, sv = 0;
-                if(charger_partie(pseudo, &nv, &sv)){
-                    strncpy(pseudo_out, pseudo, maxlen-1);
-                    pseudo_out[maxlen-1] = '\0';
-                    *niv_out   = nv;
-                    *score_out = sv;
-                    etat = 1; msg_timer = 120;
-                } else {
-                    etat = 2; msg_timer = 150;
-                }
-            } else if(sc == KEY_BACKSPACE && len > 0){
-                pseudo[--len] = '\0';
-            } else if(asc >= 32 && asc < 127 && len < maxlen-1){
-                pseudo[len++] = (char)asc;
-                pseudo[len]   = '\0';
-            }
+    /* --- aucune sauvegarde --- */
+    if(nb == 0){
+        int ph = 160, py = (SCREEN_H - ph) / 2;
+        while(!key[KEY_ENTER] && !key[KEY_ESC]){
+            clear_bitmap(buf);
+            stretch_sprite(buf, bg, 0, 0, SCREEN_W, SCREEN_H);
+            rectfill(buf, px, py, px+pw, py+ph, makecol(0,0,0));
+            rect(buf,    px, py, px+pw, py+ph, makecol(255,220,0));
+            textprintf_centre_ex(buf,font,SCREEN_W/2,py+20, makecol(255,220,0),-1,"REPRENDRE UNE PARTIE");
+            hline(buf, px+10, py+40, px+pw-10, makecol(255,220,0));
+            textprintf_centre_ex(buf,font,SCREEN_W/2,py+70, makecol(255,80,80),-1,"Aucune sauvegarde trouvee.");
+            textprintf_centre_ex(buf,font,SCREEN_W/2,py+ph-25,makecol(200,170,0),-1,"ENTREE / ESC = retour");
+            blit(buf, screen, 0, 0, 0, 0, SCREEN_W, SCREEN_H);
+            rest(16);
         }
+        while(key[KEY_ENTER] || key[KEY_ESC]) rest(10);
+        destroy_bitmap(buf);
+        return;
+    }
 
-        if(msg_timer > 0){
-            msg_timer--;
-            if(msg_timer == 0){
-                if(etat == 1){ destroy_bitmap(buf); return; } /* partie trouvee */
-                etat = 0; /* reessayer */
-            }
-        }
+    /* --- liste navigable --- */
+    const int MAX_VISIBLE = 6;
+    const int LINE_H      = 36;
+    int ph  = 80 + MAX_VISIBLE * LINE_H;
+    int py  = (SCREEN_H - ph) / 2;
+    int choix = 0, scroll = 0;
 
-        /* rendu */
+    while(!key[KEY_ESC]){
+        /* fenetre de defilement */
+        if(choix < scroll)                  scroll = choix;
+        if(choix >= scroll + MAX_VISIBLE)   scroll = choix - MAX_VISIBLE + 1;
+
         clear_bitmap(buf);
         stretch_sprite(buf, bg, 0, 0, SCREEN_W, SCREEN_H);
         rectfill(buf, px, py, px+pw, py+ph, makecol(0,0,0));
         rect(buf,    px, py, px+pw, py+ph, makecol(255,220,0));
+        textprintf_centre_ex(buf,font,SCREEN_W/2,py+15,makecol(255,220,0),-1,"REPRENDRE UNE PARTIE");
+        hline(buf, px+10, py+32, px+pw-10, makecol(255,220,0));
 
-        textprintf_centre_ex(buf,font,SCREEN_W/2,py+20, makecol(255,220,0),-1,"REPRENDRE UNE PARTIE");
-        hline(buf, px+10, py+40, px+pw-10, makecol(255,220,0));
-        textprintf_centre_ex(buf,font,SCREEN_W/2,py+65, makecol(200,200,200),-1,"Entrez votre pseudo :");
-
-        char disp[MAX_PSEUDO+2];
-        snprintf(disp, sizeof(disp), (blink/30)%2==0 ? "%s_" : "%s ", pseudo);
-        textprintf_centre_ex(buf,font,SCREEN_W/2,py+95, makecol(255,255,255),-1,"%s",disp);
-
-        if(etat == 1){
-            textprintf_centre_ex(buf,font,SCREEN_W/2,py+140,makecol(100,255,100),-1,
-                                 "Partie trouvee !  Niveau %d  Score %d",*niv_out,*score_out);
-            textprintf_centre_ex(buf,font,SCREEN_W/2,py+162,makecol(200,200,200),-1,
-                                 "Lancement dans %ds...", msg_timer/60+1);
-        } else if(etat == 2){
-            textprintf_centre_ex(buf,font,SCREEN_W/2,py+140,makecol(255,80,80),-1,
-                                 "Aucune sauvegarde pour \"%s\"",pseudo);
-            textprintf_centre_ex(buf,font,SCREEN_W/2,py+162,makecol(200,200,200),-1,
-                                 "Reessayez...");
-        } else {
-            textprintf_centre_ex(buf,font,SCREEN_W/2,py+195,makecol(180,180,180),-1,
-                                 "ENTREE = charger     ESC = retour");
+        for(int i = scroll; i < scroll + MAX_VISIBLE && i < nb; i++){
+            int iy = py + 42 + (i - scroll) * LINE_H;
+            if(choix == i){
+                rectfill(buf, px+8, iy-2, px+pw-8, iy+LINE_H-8, makecol(50,50,100));
+                textprintf_centre_ex(buf,font,SCREEN_W/2,iy+4,makecol(255,255,0),-1,
+                    "> %s   Niv.%d   Score %d <", pseudos[i], niveaux[i], scores_sv[i]);
+            } else {
+                textprintf_centre_ex(buf,font,SCREEN_W/2,iy+4,makecol(200,200,200),-1,
+                    "%s   Niv.%d   Score %d", pseudos[i], niveaux[i], scores_sv[i]);
+            }
         }
 
+        if(nb > MAX_VISIBLE)
+            textprintf_ex(buf,font,px+pw-50,py+45,makecol(200,170,0),-1,"%d/%d",choix+1,nb);
+
+        hline(buf, px+10, py+ph-35, px+pw-10, makecol(200,170,0));
+        textprintf_centre_ex(buf,font,SCREEN_W/2,py+ph-20,makecol(200,170,0),-1,
+            "HAUT/BAS = naviguer   ENTREE = charger   ESC = retour");
         blit(buf, screen, 0, 0, 0, 0, SCREEN_W, SCREEN_H);
+
+        if(key[KEY_DOWN]){ choix = (choix + 1) % nb;       rest(180); }
+        if(key[KEY_UP])  { choix = (choix - 1 + nb) % nb;  rest(180); }
+        if(key[KEY_ENTER]){
+            strncpy(pseudo_out, pseudos[choix], maxlen-1);
+            pseudo_out[maxlen-1] = '\0';
+            *niv_out   = niveaux[choix];
+            *score_out = scores_sv[choix];
+            while(key[KEY_ENTER]) rest(10);
+            destroy_bitmap(buf);
+            return;
+        }
         rest(16);
     }
+
+    while(key[KEY_ESC]) rest(10);
+    destroy_bitmap(buf);
 }
 
 /* ================================================================ grand texte */
