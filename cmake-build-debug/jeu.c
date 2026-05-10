@@ -658,7 +658,7 @@ static void bonus_tomb_liberer(ListeBonus *l){
 static int eclair_ajouter(ListeEclair *l, int x, int y_top){
     NoeudEclair *n = malloc(sizeof(NoeudEclair));
     if(!n) return 0;
-    n->x = x; n->y_top = y_top; n->frames = 50;
+    n->x = x; n->y_top = y_top; n->frames = 25;
     n->suivant = l->tete;
     l->tete = n;
     l->compte++;
@@ -906,8 +906,9 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
             int r = rayon_bulles(bulles[i].taille);
             for(int j=0; j<MAX_TIRS; j++){
                 if(!tirs[j].active) continue;
-                if(tirs[j].x > bulles[i].x && tirs[j].x < bulles[i].x+r*2 &&
-                   tirs[j].y > bulles[i].y && tirs[j].y < bulles[i].y+r*2){
+                {   int dx = tirs[j].x - (bulles[i].x+r), dy = tirs[j].y - (bulles[i].y+r);
+                    if(dx*dx + dy*dy > r*r) continue; }
+                {
                     tirs[j].active = 0;
                     if(niv==4 && bulles[i].taille==32){
                         bulles[i].hp--; boss_hp=bulles[i].hp;
@@ -929,13 +930,14 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
 
         if(compter_bulles(bulles) == 0){ gagne=1; continue; }
 
-        /* ---- collision joueur / bulles ---- */
+        /* ---- collision joueur / bulles (cercle/cercle) ---- */
         if(!immortal){
+            int hcx = hx + HW/2, hcy = hy + HH/2, hr = HW/2 - 8;
             for(int i=0; i<MAX_BULLES && !gameover; i++){
                 if(!bulles[i].active) continue;
                 int r = rayon_bulles(bulles[i].taille);
-                if(hx+HW > bulles[i].x && hx < bulles[i].x+r*2 &&
-                   hy+HH > bulles[i].y && hy < bulles[i].y+r*2) gameover=1;
+                int dx = hcx - (bulles[i].x+r), dy = hcy - (bulles[i].y+r);
+                if(dx*dx + dy*dy < (hr+r)*(hr+r)) gameover=1;
             }
         }
 
@@ -1038,6 +1040,20 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
         for(int i=0; i<MAX_BULLES; i++){
             if(!bulles[i].active) continue;
             int r = rayon_bulles(bulles[i].taille), d = r*2;
+            int cx = bulles[i].x+r, cy = bulles[i].y+r;
+
+            /* avertissement eclair niveau 3 : anneau pulsant autour de la bulle */
+            if(niv == 3){
+                int t = eclair_timers[i];
+                if(t < 30){
+                    int pulse = (t % 8 < 4) ? 7 : 2;
+                    circle(buf, cx, cy, r+8+pulse, makecol(255,255,0));
+                    circle(buf, cx, cy, r+5+pulse, makecol(255,180,0));
+                } else if(t < 90){
+                    circle(buf, cx, cy, r+5, makecol(100,100,30));
+                }
+            }
+
             BITMAP *img = NULL;
             if(niv == 4){ img = (bulles[i].taille==32) ? a->boss_img : a->feu_img; }
             else         { img = a->bulle_img; }
@@ -1046,7 +1062,7 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
             else {
                 int col = (niv==4 && bulles[i].taille==32) ? makecol(255,0,0) :
                           (niv==4) ? makecol(255,150,0) : makecol(0,150,255);
-                circlefill(buf, bulles[i].x+r, bulles[i].y+r, r, col);
+                circlefill(buf, cx, cy, r, col);
             }
         }
 
