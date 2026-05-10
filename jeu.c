@@ -852,9 +852,9 @@ static int ecran_fin_niveau(BITMAP *buf, BITMAP *bg, int niv, int score, const c
 
 /* sprite du personnage selon direction et invincibilite */
 static BITMAP *sprite_perso(Assets *a, int perso, int dir, int immortal){
-    if(immortal) return a->homer_immortel;
     if(perso == 1) return a->choix_maggie ? a->choix_maggie : a->homer;
     if(perso == 2) return a->choix_marge  ? a->choix_marge  : a->homer;
+    if(immortal)   return a->homer_immortel;
     if(dir > 0 && a->homer_droite) return a->homer_droite;
     if(dir < 0 && a->homer_gauche) return a->homer_gauche;
     return a->homer;
