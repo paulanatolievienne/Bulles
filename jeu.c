@@ -722,6 +722,52 @@ static void dessiner_eclair(BITMAP *buf, int x, int y_top, int frames){
     vline(buf, x+1, y_top, SCREEN_H, makecol(255,255,255));
 }
 
+/* ================================================================ ecran de pause */
+static int ecran_pause(BITMAP *buf, BITMAP *bg){
+    /* buf contient deja le dernier frame rendu — on l'assombrit */
+    const char *items[] = {"REPRENDRE", "RETOUR AU MENU", "QUITTER"};
+    int nb_items = 3, choix = 0;
+    while(key[KEY_ESC]) rest(10);
+
+    int pw=380, ph=220, px=(SCREEN_W-pw)/2, py=(SCREEN_H-ph)/2;
+
+    while(1){
+        /* overlay sombre sur le jeu fige */
+        set_trans_blender(0, 0, 0, 0);
+        drawing_mode(DRAW_MODE_TRANS, NULL, 0, 0);
+        rectfill(buf, 0, 0, SCREEN_W, SCREEN_H, makecol(0,0,0));
+        solid_mode();
+
+        rectfill(buf, px, py, px+pw, py+ph, makecol(20,20,40));
+        rect(buf,    px, py, px+pw, py+ph, makecol(255,220,0));
+        textprintf_centre_ex(buf,font,SCREEN_W/2,py+15,makecol(255,220,0),-1,"PAUSE");
+        hline(buf, px+10, py+32, px+pw-10, makecol(255,220,0));
+
+        for(int i = 0; i < nb_items; i++){
+            int iy = py + 70 + i*46;
+            if(choix == i)
+                textprintf_centre_ex(buf,font,SCREEN_W/2,iy,makecol(255,255,0),-1,"> %s <",items[i]);
+            else
+                textprintf_centre_ex(buf,font,SCREEN_W/2,iy,makecol(255,220,0),-1,"%s",items[i]);
+        }
+        hline(buf, px+10, py+ph-28, px+pw-10, makecol(200,170,0));
+        textprintf_centre_ex(buf,font,SCREEN_W/2,py+ph-14,makecol(200,170,0),-1,
+            "HAUT/BAS   ENTREE   ESC=reprendre");
+        blit(buf, screen, 0, 0, 0, 0, SCREEN_W, SCREEN_H);
+
+        if(key[KEY_ESC]){ while(key[KEY_ESC]) rest(10); return 0; }
+        if(key[KEY_DOWN]){ choix=(choix+1)%nb_items;        rest(180); }
+        if(key[KEY_UP])  { choix=(choix-1+nb_items)%nb_items; rest(180); }
+        if(key[KEY_ENTER]){
+            while(key[KEY_ENTER]) rest(10);
+            if(choix == 0) return 0;   /* reprendre  */
+            if(choix == 1) return 1;   /* menu       */
+            allegro_exit(); exit(0);   /* quitter    */
+        }
+        rest(16);
+    }
+}
+
 /* ================================================================ ecran fin de niveau */
 static int ecran_fin_niveau(BITMAP *buf, BITMAP *bg, int niv, int score, const char *pseudo){
     const char *items[] = {"CONTINUER", "RETOUR AU MENU", "QUITTER"};
@@ -812,9 +858,17 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
 
     compte_a_rebours(buf, a);
 
-    while(!key[KEY_ESC] && !gameover && !gagne && !timeout){
+    int pause_quit = 0;
+    while(!gameover && !gagne && !timeout){
 
         if(--frames_left <= 0){ timeout = 1; continue; }
+
+        if(key[KEY_ESC]){
+            while(key[KEY_ESC]) rest(10);
+            pause_quit = ecran_pause(buf, bg);
+            if(pause_quit) break;
+            continue;
+        }
 
         /* ---- deplacement Homer ---- */
         int moved = 0;
@@ -1042,6 +1096,7 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
             homer_img = a->homer;
         }
         stretch_sprite(buf, homer_img, hx, hy, HW, HH);
+        textprintf_centre_ex(buf, font, hx+HW/2, hy-12, makecol(255,220,50), -1, "%s", pseudo);
 
         /* tirs */
         for(int i=0; i<MAX_TIRS; i++)
@@ -1148,7 +1203,7 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
 
     /* ===== fin de niveau ===== */
     int resultat;
-    if(key[KEY_ESC]){
+    if(pause_quit){
         resultat = -1;
     } else if(gagne){
         sauvegarder_hs(niv, score_niv);
@@ -1220,9 +1275,17 @@ int jouer_niveau_2joueurs(Assets *a, int niv, int *score_total,
 
     compte_a_rebours(buf, a);
 
-    while(!key[KEY_ESC] && !gameover && !gagne && !timeout){
+    int pause_quit = 0;
+    while(!gameover && !gagne && !timeout){
         if(--frames_left <= 0){ timeout=1; continue; }
         if(!alive[0] && !alive[1]){ gameover=1; continue; }
+
+        if(key[KEY_ESC]){
+            while(key[KEY_ESC]) rest(10);
+            pause_quit = ecran_pause(buf, bg);
+            if(pause_quit) break;
+            continue;
+        }
 
         /* ---- input P1 ---- */
         if(alive[0]){
@@ -1410,7 +1473,8 @@ int jouer_niveau_2joueurs(Assets *a, int niv, int *score_total,
             else img=a->homer;
             stretch_sprite(buf,img,hx[p],hy,HW,HH);
             int col_p = p==0 ? makecol(255,220,50) : makecol(100,220,255);
-            textprintf_centre_ex(buf,font,hx[p]+HW/2,hy-12,col_p,-1,"P%d",p+1);
+            const char *pname = p==0 ? pseudo1 : pseudo2;
+            textprintf_centre_ex(buf,font,hx[p]+HW/2,hy-12,col_p,-1,"%s",pname);
         }
 
         /* tirs */
@@ -1485,7 +1549,7 @@ int jouer_niveau_2joueurs(Assets *a, int niv, int *score_total,
     eclair_liberer(&eclairs);
 
     int resultat;
-    if(key[KEY_ESC]){
+    if(pause_quit){
         resultat=-1;
     } else if(gagne){
         sauvegarder_hs(niv,score_niv);
