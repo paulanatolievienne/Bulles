@@ -75,6 +75,7 @@ typedef struct {
     BITMAP *menu_bg, *nuages_bg, *bg[4];
     BITMAP *homer, *homer_immortel;
     BITMAP *homer_droite, *homer_gauche;
+    BITMAP *choix_maggie, *choix_marge;
     BITMAP *donut, *bulle_img, *boss_img, *feu_img;
     BITMAP *gameover_bg, *youwinn_bg, *highscore_bg;
     BITMAP *cd_attentifs, *cd_trois, *cd_deux, *cd_un;
@@ -99,7 +100,7 @@ void reprendre_partie(BITMAP *bg, char *pseudo_out, int maxlen, int *niv_out, in
 void grd_texte(BITMAP *dst, const char *txt, int cx, int cy, int sc, int col);
 void afficher_splash(BITMAP *bg, Assets *a);
 void compte_a_rebours(BITMAP *buf, Assets *a);
-void saisir_pseudo(BITMAP *bg, char *pseudo, int maxlen);
+void saisir_pseudo(BITMAP *bg, char *pseudo, int maxlen, int *perso_out, Assets *a);
 void afficher_victoire(BITMAP *buf, BITMAP *bg, BITMAP *win_bg, int score, const char *pseudo);
 void afficher_gameover(BITMAP *buf, BITMAP *go_bg, int score, int niv, const char *pseudo, Assets *a);
 void afficher_timeout(BITMAP *buf, BITMAP *go_bg, int score, int niv, const char *pseudo, Assets *a);
@@ -118,7 +119,7 @@ void bonus_boutons(BITMAP *buf,
     int active_r, int active_b, int active_v,
     int timer_r, int timer_b, int timer_v);
 
-int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *bonus_used);
-int jouer_niveau_2joueurs(Assets *a, int niv, int *score_total, const char *pseudo1, const char *pseudo2);
+int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *bonus_used, int perso);
+int jouer_niveau_2joueurs(Assets *a, int niv, int *score_total, const char *pseudo1, const char *pseudo2, int perso1, int perso2);
 
 #endif /* JEU_H */

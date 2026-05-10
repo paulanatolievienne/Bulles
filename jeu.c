@@ -49,10 +49,7 @@ void sauvegarder_hs(int niv, int score){
 
 /* ================================================================ sauvegarde parties */
 
-/**
- * @brief Sauvegarde ou met a jour la partie du joueur dans sauvegardes.txt.
- *        Format par ligne : pseudo;niveau;score
- */
+/* sauvegarde ou mise a jour de la partie dans sauvegardes.txt */
 void sauvegarder_partie(const char *pseudo, int niv, int score){
     char pseudos[MAX_SAUVEGARDES][MAX_PSEUDO];
     int  niveaux[MAX_SAUVEGARDES];
@@ -75,7 +72,7 @@ void sauvegarder_partie(const char *pseudo, int niv, int score){
         fclose(f);
     }
 
-    /* mise a jour si le pseudo existe, sinon ajout */
+    /* mise a jour ou ajout */
     int trouve = -1;
     for(int i = 0; i < nb; i++)
         if(strcmp(pseudos[i], pseudo) == 0){ trouve = i; break; }
@@ -99,10 +96,7 @@ void sauvegarder_partie(const char *pseudo, int niv, int score){
     }
 }
 
-/**
- * @brief Cherche la sauvegarde d'un pseudo dans sauvegardes.txt.
- * @return 1 si trouvee, 0 sinon.
- */
+/* charge la sauvegarde d'un pseudo, retourne 1 si trouvee */
 int charger_partie(const char *pseudo, int *niv_out, int *score_out){
     FILE *f = fopen(SAVE_FILE, "r");
     if(!f) return 0;
@@ -122,11 +116,7 @@ int charger_partie(const char *pseudo, int *niv_out, int *score_out){
     return 0;
 }
 
-/**
- * @brief Ecran de reprise : affiche la liste de toutes les sauvegardes,
- *        navigation HAUT/BAS, ENTREE pour charger, ESC pour annuler.
- *        Retourne *niv_out == 0 si annule.
- */
+/* ecran de reprise : liste des sauvegardes, HAUT/BAS pour naviguer, ENTREE pour charger */
 void reprendre_partie(BITMAP *bg, char *pseudo_out, int maxlen, int *niv_out, int *score_out){
     char pseudos[MAX_SAUVEGARDES][MAX_PSEUDO];
     int  niveaux[MAX_SAUVEGARDES];
@@ -290,34 +280,82 @@ void compte_a_rebours(BITMAP *buf, Assets *a){
     }
 }
 
-/* ================================================================ pseudo */
-void saisir_pseudo(BITMAP *bg, char *pseudo, int maxlen){
+/* ================================================================ pseudo + choix personnage */
+void saisir_pseudo(BITMAP *bg, char *pseudo, int maxlen, int *perso_out, Assets *a){
     BITMAP *buf = create_bitmap(SCREEN_W, SCREEN_H);
     int len = 0; pseudo[0] = '\0';
+    int perso = 0;
     while(keypressed()) readkey();
-    int pw=400, ph=180, px=(SCREEN_W-pw)/2, py=(SCREEN_H-ph)/2, blink=0;
+
+    const char *noms[3] = {"Homer", "Maggie", "Marge"};
+    BITMAP *imgs[3]     = {a->homer, a->choix_maggie, a->choix_marge};
+    int port_w = 80, port_h = 80, spacing = 40;
+    int total_w = 3*port_w + 2*spacing;
+    int port_start_x = SCREEN_W/2 - total_w/2;
+
+    int pw=520, ph=310, px=(SCREEN_W-pw)/2, py=(SCREEN_H-ph)/2, blink=0;
+    int prev_click = mouse_b & 1;
+
     while(1){
         blink++;
         if(keypressed()){
             int k = readkey(); int asc = k&0xFF; int sc = (k>>8)&0xFF;
             if(sc == KEY_ENTER && len > 0) break;
+            else if(sc == KEY_LEFT)  perso = (perso - 1 + 3) % 3;
+            else if(sc == KEY_RIGHT) perso = (perso + 1) % 3;
             else if(sc == KEY_BACKSPACE && len > 0) pseudo[--len] = '\0';
             else if(asc >= 32 && asc < 127 && len < maxlen-1){ pseudo[len++]=(char)asc; pseudo[len]='\0'; }
         }
+
+        int clicked = (mouse_b & 1) && !prev_click;
+        prev_click = mouse_b & 1;
+        if(clicked){
+            for(int i = 0; i < 3; i++){
+                int ppx = port_start_x + i*(port_w+spacing);
+                int ppy = py + 150;
+                if(mouse_x >= ppx && mouse_x <= ppx+port_w &&
+                   mouse_y >= ppy && mouse_y <= ppy+port_h)
+                    perso = i;
+            }
+        }
+
         clear_bitmap(buf);
         stretch_sprite(buf, bg, 0, 0, SCREEN_W, SCREEN_H);
         rectfill(buf, px, py, px+pw, py+ph, makecol(0,0,0));
         rect(buf,    px, py, px+pw, py+ph, makecol(255,220,0));
-        textprintf_centre_ex(buf,font,SCREEN_W/2,py+20, makecol(255,220,0),-1,"ENTREZ VOTRE PSEUDO");
-        hline(buf, px+10, py+40, px+pw-10, makecol(255,220,0));
+
+        textprintf_centre_ex(buf,font,SCREEN_W/2,py+15,makecol(255,220,0),-1,"ENTREZ VOTRE PSEUDO");
+        hline(buf, px+10, py+32, px+pw-10, makecol(255,220,0));
+
         char disp[64];
         snprintf(disp, sizeof(disp), (blink/30)%2==0 ? "%s_" : "%s ", pseudo);
-        textprintf_centre_ex(buf,font,SCREEN_W/2,py+80, makecol(255,255,255),-1,"%s",disp);
-        textprintf_centre_ex(buf,font,SCREEN_W/2,py+140,makecol(180,180,180),-1,"ENTREE pour valider");
+        textprintf_centre_ex(buf,font,SCREEN_W/2,py+60,makecol(255,255,255),-1,"%s",disp);
+
+        hline(buf, px+10, py+100, px+pw-10, makecol(100,100,100));
+        textprintf_centre_ex(buf,font,SCREEN_W/2,py+115,makecol(200,200,200),-1,
+            "Choisir personnage  <  >");
+
+        for(int i = 0; i < 3; i++){
+            int ppx = port_start_x + i*(port_w+spacing);
+            int ppy = py + 135;
+            if(i == perso)
+                rectfill(buf, ppx-4, ppy-4, ppx+port_w+4, ppy+port_h+4, makecol(255,220,0));
+            if(imgs[i])
+                stretch_sprite(buf, imgs[i], ppx, ppy, port_w, port_h);
+            else
+                circlefill(buf, ppx+port_w/2, ppy+port_h/2, port_w/2, makecol(100,100,200));
+            int col_n = (i==perso) ? makecol(255,255,0) : makecol(180,180,180);
+            textprintf_centre_ex(buf,font,ppx+port_w/2,ppy+port_h+6,col_n,-1,"%s",noms[i]);
+        }
+
+        hline(buf, px+10, py+ph-28, px+pw-10, makecol(100,100,100));
+        textprintf_centre_ex(buf,font,SCREEN_W/2,py+ph-14,makecol(180,180,180),-1,
+            "ENTREE pour valider  (pseudo requis)");
         blit(buf, screen, 0, 0, 0, 0, SCREEN_W, SCREEN_H);
         rest(16);
     }
     while(key[KEY_ENTER]) rest(10);
+    *perso_out = perso;
     destroy_bitmap(buf);
 }
 
@@ -812,8 +850,18 @@ static int ecran_fin_niveau(BITMAP *buf, BITMAP *bg, int niv, int score, const c
     }
 }
 
+/* sprite du personnage selon direction et invincibilite */
+static BITMAP *sprite_perso(Assets *a, int perso, int dir, int immortal){
+    if(immortal) return a->homer_immortel;
+    if(perso == 1) return a->choix_maggie ? a->choix_maggie : a->homer;
+    if(perso == 2) return a->choix_marge  ? a->choix_marge  : a->homer;
+    if(dir > 0 && a->homer_droite) return a->homer_droite;
+    if(dir < 0 && a->homer_gauche) return a->homer_gauche;
+    return a->homer;
+}
+
 /* ================================================================ jouer niveau */
-int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *bonus_used){
+int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *bonus_used, int perso){
     BITMAP *buf = create_bitmap(SCREEN_W, SCREEN_H);
     BITMAP *bg  = a->bg[niv-1] ? a->bg[niv-1] : a->bg[0];
 
@@ -851,10 +899,10 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
     for(int i = 0; i < MAX_BULLES; i++) eclair_timers[i] = rand()%120 + 60;
 
     /* ---- variables laser boss ---- */
-    int laser_timer  = 0;   /* frames depuis le dernier laser             */
-    int laser_active = 0;   /* 1 = laser visible et meurtrier             */
-    int laser_x      = 0;   /* colonne X du laser                         */
-    int laser_frames = 0;   /* frames restantes avant extinction du laser  */
+    int laser_timer  = 0;
+    int laser_active = 0;
+    int laser_x      = 0;
+    int laser_frames = 0;
 
     compte_a_rebours(buf, a);
 
@@ -957,11 +1005,7 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
                     laser_active = 1;
                     laser_frames = LASER_DUREE;
 
-                    /*
-                     * Position X du laser :
-                     * On cherche d'abord une boule de feu (taille==2) active.
-                     * Si aucune n'est disponible on utilise la position du boss.
-                     */
+                    /* position du laser : on prefere une boule de feu, sinon le boss */
                     laser_x = bulles[0].x + rayon_bulles(32); /* defaut = boss */
                     for(int k=1; k<MAX_BULLES; k++){
                         if(bulles[k].active && bulles[k].taille == 2){
@@ -1058,12 +1102,7 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
         }
         bonus_tomb_nettoyer(&bonus_tomb);
 
-        /* ---- collision joueur / laser ---- */
-        /*
-         * La hitbox du laser est sa largeur totale (LASER_LARGEUR de chaque cote
-         * plus les 2 px de halo exterieur).
-         * Homer est touche si une partie de sa hitbox chevauche cette bande.
-         */
+        /* collision joueur / laser */
         if(laser_active && !immortal){
             int laser_half = LASER_LARGEUR + 3;
             if(hx + HW > laser_x - laser_half && hx < laser_x + laser_half)
@@ -1084,18 +1123,8 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
                 dessiner_eclair(buf, e->x, e->y_top, e->frames);
         }
 
-        /* sprite Homer directionnel */
-        BITMAP *homer_img;
-        if(immortal){
-            homer_img = a->homer_immortel;
-        } else if(dir_homer > 0 && a->homer_droite){
-            homer_img = a->homer_droite;
-        } else if(dir_homer < 0 && a->homer_gauche){
-            homer_img = a->homer_gauche;
-        } else {
-            homer_img = a->homer;
-        }
-        stretch_sprite(buf, homer_img, hx, hy, HW, HH);
+        /* sprite personnage */
+        stretch_sprite(buf, sprite_perso(a, perso, dir_homer, immortal), hx, hy, HW, HH);
         textprintf_centre_ex(buf, font, hx+HW/2, hy-12, makecol(255,220,50), -1, "%s", pseudo);
 
         /* tirs */
@@ -1227,15 +1256,10 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
 }
 
 /* ================================================================ mode 2 joueurs */
-/*
- * Controles :
- *   P1 : fleches GAUCHE/DROITE, HAUT ou ESPACE pour tirer
- *   P2 : A(Q azerty)=gauche  D=droite  W(Z azerty)=tirer
- * Les bonus clavier Q/S/D sont desactives pour eviter les conflits.
- * Les bonus tombants (bulles detruites) s'appliquent aux deux joueurs.
- */
+/* P1 : fleches + HAUT/ESPACE   |   P2 : A/D/W (AZERTY) */
 int jouer_niveau_2joueurs(Assets *a, int niv, int *score_total,
-                          const char *pseudo1, const char *pseudo2){
+                          const char *pseudo1, const char *pseudo2,
+                          int perso1, int perso2){
     BITMAP *buf = create_bitmap(SCREEN_W, SCREEN_H);
     BITMAP *bg  = a->bg[niv-1] ? a->bg[niv-1] : a->bg[0];
 
@@ -1466,12 +1490,8 @@ int jouer_niveau_2joueurs(Assets *a, int niv, int *score_total,
         /* sprites joueurs */
         for(int p=0;p<2;p++){
             if(!alive[p]) continue;
-            BITMAP *img;
-            if(imm[p])            img=a->homer_immortel;
-            else if(dir[p]>0&&a->homer_droite) img=a->homer_droite;
-            else if(dir[p]<0&&a->homer_gauche) img=a->homer_gauche;
-            else img=a->homer;
-            stretch_sprite(buf,img,hx[p],hy,HW,HH);
+            int pp = (p==0) ? perso1 : perso2;
+            stretch_sprite(buf, sprite_perso(a, pp, dir[p], imm[p]), hx[p], hy, HW, HH);
             int col_p = p==0 ? makecol(255,220,50) : makecol(100,220,255);
             const char *pname = p==0 ? pseudo1 : pseudo2;
             textprintf_centre_ex(buf,font,hx[p]+HW/2,hy-12,col_p,-1,"%s",pname);

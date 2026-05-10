@@ -40,6 +40,8 @@ int main(void){
     a.homer_immortel = load_bitmap("Homer surpuissant .bmp",        NULL);
     a.homer_droite   = load_bitmap("Homer vers la droite.bmp",      NULL);
     a.homer_gauche   = load_bitmap("Homer vers la gauche.bmp",      NULL);
+    a.choix_maggie   = load_bitmap("Choix perso maggie.bmp",        NULL);
+    a.choix_marge    = load_bitmap("Choix perso marge.bmp",         NULL);
 
     a.donut          = load_bitmap("canette duff.bmp",              NULL);
     a.bulle_img      = load_bitmap("Balle simpson .bmp",            NULL);
@@ -88,27 +90,29 @@ int main(void){
         int choix = menu(&a);
 
         if(choix == 0){
-            /* JOUER : nouvelle partie 1 joueur */
+            /* nouvelle partie 1 joueur */
             char pseudo[32] = "";
-            saisir_pseudo(a.nuages_bg, pseudo, sizeof(pseudo));
+            int perso = 0;
+            saisir_pseudo(a.nuages_bg, pseudo, sizeof(pseudo), &perso, &a);
             if(!strlen(pseudo)) strcpy(pseudo, "Joueur");
             int score_total = 0;
             int bonus_used[3] = {0,0,0};
             int res = 1;
             for(int n = 1; n <= MAX_LEVELS && res == 1; n++)
-                res = jouer_niveau(&a, n, &score_total, pseudo, bonus_used);
+                res = jouer_niveau(&a, n, &score_total, pseudo, bonus_used, perso);
 
         } else if(choix == 1){
             /* 2 JOUEURS : co-op */
             char pseudo1[32] = "", pseudo2[32] = "";
-            saisir_pseudo(a.nuages_bg, pseudo1, sizeof(pseudo1));
+            int perso1 = 0, perso2 = 0;
+            saisir_pseudo(a.nuages_bg, pseudo1, sizeof(pseudo1), &perso1, &a);
             if(!strlen(pseudo1)) strcpy(pseudo1, "Joueur1");
-            saisir_pseudo(a.nuages_bg, pseudo2, sizeof(pseudo2));
+            saisir_pseudo(a.nuages_bg, pseudo2, sizeof(pseudo2), &perso2, &a);
             if(!strlen(pseudo2)) strcpy(pseudo2, "Joueur2");
             int score_total = 0;
             int res = 1;
             for(int n = 1; n <= MAX_LEVELS && res == 1; n++)
-                res = jouer_niveau_2joueurs(&a, n, &score_total, pseudo1, pseudo2);
+                res = jouer_niveau_2joueurs(&a, n, &score_total, pseudo1, pseudo2, perso1, perso2);
 
         } else if(choix == 2){
             /* REPRENDRE PARTIE */
@@ -120,19 +124,22 @@ int main(void){
                 int bonus_used[3] = {0,0,0};
                 int res = 1;
                 for(int n = niv_save; n <= MAX_LEVELS && res == 1; n++)
-                    res = jouer_niveau(&a, n, &score_total, pseudo, bonus_used);
+                    res = jouer_niveau(&a, n, &score_total, pseudo, bonus_used, 0);
             }
 
         } else if(choix == 3){
             /* CHOISIR NIVEAU */
             choisir_niveau(a.nuages_bg, &niv, &sc);
             if(niv != 0){
-                char pseudo[32] = "Joueur";
+                char pseudo[32] = "";
+                int perso = 0;
+                saisir_pseudo(a.nuages_bg, pseudo, sizeof(pseudo), &perso, &a);
+                if(!strlen(pseudo)) strcpy(pseudo, "Joueur");
                 int score_total = sc;
                 int bonus_used[3] = {0,0,0};
                 int res = 1;
                 for(int n = niv; n <= MAX_LEVELS && res == 1; n++)
-                    res = jouer_niveau(&a, n, &score_total, pseudo, bonus_used);
+                    res = jouer_niveau(&a, n, &score_total, pseudo, bonus_used, perso);
             }
         } else if(choix == 4){
             afficher_regles(a.nuages_bg);
@@ -149,8 +156,10 @@ int main(void){
     for(int i = 0; i < 4; i++) if(a.bg[i]) destroy_bitmap(a.bg[i]);
     destroy_bitmap(a.homer);
     destroy_bitmap(a.homer_immortel);
-    if(a.homer_droite) destroy_bitmap(a.homer_droite);
-    if(a.homer_gauche) destroy_bitmap(a.homer_gauche);
+    if(a.homer_droite)  destroy_bitmap(a.homer_droite);
+    if(a.homer_gauche)  destroy_bitmap(a.homer_gauche);
+    if(a.choix_maggie)  destroy_bitmap(a.choix_maggie);
+    if(a.choix_marge)   destroy_bitmap(a.choix_marge);
     destroy_bitmap(a.donut);
     if(a.bulle_img)    destroy_bitmap(a.bulle_img);
     if(a.boss_img)     destroy_bitmap(a.boss_img);
