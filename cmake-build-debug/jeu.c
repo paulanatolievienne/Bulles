@@ -654,6 +654,48 @@ static void bonus_tomb_liberer(ListeBonus *l){
     l->tete = NULL; l->compte = 0;
 }
 
+/* ================================================================ eclairs niveau 3 */
+static int eclair_ajouter(ListeEclair *l, int x, int y_top){
+    NoeudEclair *n = malloc(sizeof(NoeudEclair));
+    if(!n) return 0;
+    n->x = x; n->y_top = y_top; n->frames = 50;
+    n->suivant = l->tete;
+    l->tete = n;
+    l->compte++;
+    return 1;
+}
+
+static void eclair_update(ListeEclair *l){
+    NoeudEclair **p = &l->tete;
+    while(*p){
+        (*p)->frames--;
+        if((*p)->frames <= 0){
+            NoeudEclair *tmp = *p;
+            *p = tmp->suivant;
+            free(tmp);
+            l->compte--;
+        } else {
+            p = &(*p)->suivant;
+        }
+    }
+}
+
+static void eclair_liberer(ListeEclair *l){
+    NoeudEclair *n = l->tete;
+    while(n){ NoeudEclair *tmp = n->suivant; free(n); n = tmp; }
+    l->tete = NULL; l->compte = 0;
+}
+
+static void dessiner_eclair(BITMAP *buf, int x, int y_top, int frames){
+    int flicker = (frames % 4) < 2;
+    int col_halo = flicker ? makecol(255,230,0) : makecol(180,130,0);
+    for(int dx = -3; dx <= 3; dx++)
+        vline(buf, x+dx, y_top, SCREEN_H, col_halo);
+    vline(buf, x-1, y_top, SCREEN_H, makecol(255,255,255));
+    vline(buf, x,   y_top, SCREEN_H, makecol(255,255,255));
+    vline(buf, x+1, y_top, SCREEN_H, makecol(255,255,255));
+}
+
 /* ================================================================ ecran fin de niveau */
 static int ecran_fin_niveau(BITMAP *buf, BITMAP *bg, int niv, int score, const char *pseudo){
     const char *items[] = {"CONTINUER", "RETOUR AU MENU", "QUITTER"};
@@ -731,6 +773,11 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
     /* armes tombantes niveaux 2-3 */
     ListeBonus bonus_tomb = {NULL, 0};
 
+    /* ---- eclairs niveau 3 ---- */
+    ListeEclair eclairs = {NULL, 0};
+    int eclair_timers[MAX_BULLES];
+    for(int i = 0; i < MAX_BULLES; i++) eclair_timers[i] = rand()%120 + 60;
+
     /* ---- variables laser boss ---- */
     int laser_timer  = 0;   /* frames depuis le dernier laser             */
     int laser_active = 0;   /* 1 = laser visible et meurtrier             */
@@ -763,10 +810,10 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
         if(immortal_debut > 0){ immortal_debut--; immortal=1; }
         else                  { immortal = active_b ? 1 : 0;  }
 
-        /* ---- tir automatique ---- */
+        /* ---- tir manuel (HAUT, ESPACE ou clic gauche souris) ---- */
         int interval = active_r ? TIR_RAFALE : TIR_NORMAL;
         tir_compteur++;
-        if(tir_compteur >= interval){
+        if(tir_compteur >= interval && (key[KEY_UP] || key[KEY_SPACE] || (mouse_b & 1))){
             tir_compteur = 0;
             typedef struct{ int vx,vy; } Dir;
             Dir dirs[3] = {{0,-10},{-7,-7},{7,-7}};
@@ -892,6 +939,25 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
             }
         }
 
+        /* ---- eclairs niveau 3 : minuterie + collision ---- */
+        if(niv == 3){
+            for(int i = 0; i < MAX_BULLES; i++){
+                if(!bulles[i].active){ eclair_timers[i] = rand()%120+60; continue; }
+                if(--eclair_timers[i] <= 0){
+                    eclair_timers[i] = rand()%180 + 90;
+                    int r = rayon_bulles(bulles[i].taille);
+                    eclair_ajouter(&eclairs, bulles[i].x + r, bulles[i].y + r*2);
+                }
+            }
+            eclair_update(&eclairs);
+            if(!immortal){
+                for(NoeudEclair *e = eclairs.tete; e != NULL && !gameover; e = e->suivant){
+                    if(e->x > hx && e->x < hx+HW && e->y_top < hy+HH)
+                        gameover = 1;
+                }
+            }
+        }
+
         /* ---- armes tombantes : chute + ramassage ---- */
         for(NoeudBonus *b = bonus_tomb.tete; b != NULL; b = b->suivant){
             if(!b->actif) continue;
@@ -929,6 +995,12 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
         /* laser dessiné AVANT Homer pour passer en dessous */
         if(niv == 4 && laser_active)
             dessiner_laser(buf, laser_x, laser_frames);
+
+        /* eclairs niveau 3 AVANT Homer */
+        if(niv == 3){
+            for(NoeudEclair *e = eclairs.tete; e != NULL; e = e->suivant)
+                dessiner_eclair(buf, e->x, e->y_top, e->frames);
+        }
 
         /* sprite Homer directionnel */
         BITMAP *homer_img;
@@ -1030,6 +1102,7 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
     }
 
     bonus_tomb_liberer(&bonus_tomb);
+    eclair_liberer(&eclairs);
 
     /* ===== fin de niveau ===== */
     int resultat;

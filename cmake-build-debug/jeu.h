@@ -57,6 +57,16 @@ typedef struct {
     int compte;
 } ListeBonus;
 
+typedef struct NoeudEclair {
+    int x, y_top, frames;
+    struct NoeudEclair *suivant;
+} NoeudEclair;
+
+typedef struct {
+    NoeudEclair *tete;
+    int compte;
+} ListeEclair;
+
 /* ================================================================ types */
 typedef struct { int x,y,vx,vy,taille,active,hp; } Bulle;
 typedef struct { int x,y,vx,vy,active; } Tir;

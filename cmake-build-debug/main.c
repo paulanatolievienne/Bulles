@@ -5,6 +5,7 @@
 int main(void){
     allegro_init();
     install_keyboard();
+    install_mouse();
     install_timer();
     install_sound(DIGI_AUTODETECT, MIDI_AUTODETECT, NULL);
 
