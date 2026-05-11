@@ -56,7 +56,10 @@ int main(void){
     a.highscore_bg   = load_bitmap("moto en feu.bmp",               NULL);
 
     /* ---- son ---- */
-    a.musique_menu = load_sample("generique.wav");
+    a.musique_menu     = load_sample("generique.wav");
+    a.son_countdown    = load_sample("cerveau_atoidejouer.wav");
+    a.son_laser        = load_sample("ou_jaietelaserifie.wav");
+    a.son_niveau_gagne = load_sample("ouff_cestfini.wav");
     if(!a.musique_menu) a.musique_menu = load_sample("simpsons.wav");
     if(!a.musique_menu) a.musique_menu = load_sample("generique_simpsons.wav");
     if(!a.musique_menu)
@@ -171,7 +174,10 @@ int main(void){
     if(a.gameover_bg)  destroy_bitmap(a.gameover_bg);
     if(a.youwinn_bg)   destroy_bitmap(a.youwinn_bg);
     if(a.highscore_bg) destroy_bitmap(a.highscore_bg);
-    if(a.musique_menu) destroy_sample(a.musique_menu);
+    if(a.musique_menu)     destroy_sample(a.musique_menu);
+    if(a.son_countdown)    destroy_sample(a.son_countdown);
+    if(a.son_laser)        destroy_sample(a.son_laser);
+    if(a.son_niveau_gagne) destroy_sample(a.son_niveau_gagne);
 
     return 0;
 }

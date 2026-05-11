@@ -80,6 +80,9 @@ typedef struct {
     BITMAP *gameover_bg, *youwinn_bg, *highscore_bg;
     BITMAP *cd_attentifs, *cd_trois, *cd_deux, *cd_un;
     SAMPLE *musique_menu;
+    SAMPLE *son_countdown;
+    SAMPLE *son_laser;
+    SAMPLE *son_niveau_gagne;
     int voice;
 } Assets;
 

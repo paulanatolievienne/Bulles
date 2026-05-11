@@ -258,6 +258,9 @@ void afficher_splash(BITMAP *bg, Assets *a){
 
 /* ================================================================ countdown */
 void compte_a_rebours(BITMAP *buf, Assets *a){
+    musique_stop(a);
+    if(a->son_countdown)
+        play_sample(a->son_countdown, 220, 128, 1000, FALSE);
     if(a->cd_attentifs){
         clear_bitmap(buf);
         stretch_sprite(buf,a->cd_attentifs,0,0,SCREEN_W,SCREEN_H);
@@ -1105,8 +1108,10 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
         /* collision joueur / laser */
         if(laser_active && !immortal){
             int laser_half = LASER_LARGEUR + 3;
-            if(hx + HW > laser_x - laser_half && hx < laser_x + laser_half)
+            if(hx + HW > laser_x - laser_half && hx < laser_x + laser_half){
+                if(a->son_laser) play_sample(a->son_laser, 220, 128, 1000, FALSE);
                 gameover = 1;
+            }
         }
 
         /* ===================================================== RENDU ===== */
@@ -1236,6 +1241,7 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
         resultat = -1;
     } else if(gagne){
         sauvegarder_hs(niv, score_niv);
+        if(a->son_niveau_gagne) play_sample(a->son_niveau_gagne, 220, 128, 1000, FALSE);
         if(niv < MAX_LEVELS){
             sauvegarder_partie(pseudo, niv+1, *score_total);
             resultat = ecran_fin_niveau(buf, bg, niv, *score_total, pseudo);
@@ -1474,8 +1480,12 @@ int jouer_niveau_2joueurs(Assets *a, int niv, int *score_total,
         /* ---- collision joueurs/laser ---- */
         if(laser_active){
             int lh=LASER_LARGEUR+3;
-            for(int p=0;p<2;p++)
-                if(alive[p]&&!imm[p]&&hx[p]+HW>laser_x-lh&&hx[p]<laser_x+lh) alive[p]=0;
+            for(int p=0;p<2;p++){
+                if(alive[p]&&!imm[p]&&hx[p]+HW>laser_x-lh&&hx[p]<laser_x+lh){
+                    if(a->son_laser) play_sample(a->son_laser, 220, 128, 1000, FALSE);
+                    alive[p]=0;
+                }
+            }
         }
 
         /* ===================================================== RENDU ===== */
@@ -1573,6 +1583,7 @@ int jouer_niveau_2joueurs(Assets *a, int niv, int *score_total,
         resultat=-1;
     } else if(gagne){
         sauvegarder_hs(niv,score_niv);
+        if(a->son_niveau_gagne) play_sample(a->son_niveau_gagne, 220, 128, 1000, FALSE);
         if(niv<MAX_LEVELS){
             sauvegarder_partie(pseudo1,niv+1,*score_total);
             resultat=ecran_fin_niveau(buf,bg,niv,*score_total,pseudo1);
