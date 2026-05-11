@@ -449,6 +449,7 @@ int menu(Assets *a){
 
     while(key[KEY_ENTER]) rest(10);
     int prev_click = 0;
+    int prev_mx = mouse_x, prev_my = mouse_y;
 
     while(!key[KEY_ESC]){
         clear_bitmap(buf);
@@ -457,12 +458,15 @@ int menu(Assets *a){
 
         int start_y = (SCREEN_H - nb_items*spacing) / 2;
 
-        /* survol souris */
-        for(int i = 0; i < nb_items; i++){
-            int iy = start_y + i*spacing;
-            if(mouse_y >= iy - spacing/2 && mouse_y < iy + spacing/2 &&
-               mouse_x > cx-160 && mouse_x < cx+160)
-                choix = i;
+        /* survol souris uniquement si elle a bouge */
+        if(mouse_x != prev_mx || mouse_y != prev_my){
+            prev_mx = mouse_x; prev_my = mouse_y;
+            for(int i = 0; i < nb_items; i++){
+                int iy = start_y + i*spacing;
+                if(mouse_y >= iy - spacing/2 && mouse_y < iy + spacing/2 &&
+                   mouse_x > cx-160 && mouse_x < cx+160)
+                    choix = i;
+            }
         }
 
         for(int i = 0; i < nb_items; i++){
@@ -499,16 +503,20 @@ void choisir_niveau(BITMAP *bg, int *niv_out, int *score_out){
     const char *labels[5] = {"NIVEAU 1","NIVEAU 2","NIVEAU 3","BOSS","RETOUR"};
     int cx = SCREEN_W/2;
     int prev_click = 0;
+    int prev_mx = mouse_x, prev_my = mouse_y;
     while(!key[KEY_ESC]){
         clear_bitmap(buf);
         if(bg) stretch_sprite(buf,bg,0,0,SCREEN_W,SCREEN_H);
         else   clear_to_color(buf,makecol(0,0,120));
 
-        /* survol souris */
-        for(int i = 0; i < 5; i++){
-            int iy = 140+i*60;
-            if(mouse_y >= iy-20 && mouse_y < iy+40 && mouse_x > cx-120 && mouse_x < cx+120)
-                choix = i;
+        /* survol souris uniquement si elle a bouge */
+        if(mouse_x != prev_mx || mouse_y != prev_my){
+            prev_mx = mouse_x; prev_my = mouse_y;
+            for(int i = 0; i < 5; i++){
+                int iy = 140+i*60;
+                if(mouse_y >= iy-20 && mouse_y < iy+40 && mouse_x > cx-120 && mouse_x < cx+120)
+                    choix = i;
+            }
         }
 
         for(int i = 0; i < 5; i++){
