@@ -258,7 +258,6 @@ void afficher_splash(BITMAP *bg, Assets *a){
 
 /* ================================================================ countdown */
 void compte_a_rebours(BITMAP *buf, Assets *a){
-    musique_stop(a);
     if(a->son_countdown)
         play_sample(a->son_countdown, 220, 128, 1000, FALSE);
     if(a->cd_attentifs){
@@ -395,6 +394,7 @@ void afficher_victoire(BITMAP *buf, BITMAP *bg, BITMAP *win_bg, int score, const
 void afficher_gameover(BITMAP *buf, BITMAP *go_bg, int score, int niv,
                        const char *pseudo, Assets *a){
     sauvegarder_hs(niv, score);
+    if(a->son_laser) play_sample(a->son_laser, 220, 128, 1000, FALSE);
     musique_stop(a);
     while(!key[KEY_ENTER] && !key[KEY_ESC]){
         clear_bitmap(buf);
@@ -417,6 +417,7 @@ void afficher_gameover(BITMAP *buf, BITMAP *go_bg, int score, int niv,
 void afficher_timeout(BITMAP *buf, BITMAP *go_bg, int score, int niv,
                       const char *pseudo, Assets *a){
     sauvegarder_hs(niv, score);
+    if(a->son_laser) play_sample(a->son_laser, 220, 128, 1000, FALSE);
     musique_stop(a);
     while(!key[KEY_ENTER] && !key[KEY_ESC]){
         clear_bitmap(buf);
@@ -1116,10 +1117,8 @@ int jouer_niveau(Assets *a, int niv, int *score_total, const char *pseudo, int *
         /* collision joueur / laser */
         if(laser_active && !immortal){
             int laser_half = LASER_LARGEUR + 3;
-            if(hx + HW > laser_x - laser_half && hx < laser_x + laser_half){
-                if(a->son_laser) play_sample(a->son_laser, 220, 128, 1000, FALSE);
+            if(hx + HW > laser_x - laser_half && hx < laser_x + laser_half)
                 gameover = 1;
-            }
         }
 
         /* ===================================================== RENDU ===== */
@@ -1461,7 +1460,8 @@ int jouer_niveau_2joueurs(Assets *a, int niv, int *score_total,
             for(int p=0;p<2;p++){
                 if(!alive[p]||imm[p]) continue;
                 for(NoeudEclair *e=eclairs.tete;e!=NULL&&alive[p];e=e->suivant)
-                    if(e->x>hx[p]&&e->x<hx[p]+HW&&e->y_top<hy+HH) alive[p]=0;
+                    if(e->x>hx[p]&&e->x<hx[p]+HW&&e->y_top<hy+HH)
+                        alive[p]=0;
             }
         }
 
@@ -1489,10 +1489,8 @@ int jouer_niveau_2joueurs(Assets *a, int niv, int *score_total,
         if(laser_active){
             int lh=LASER_LARGEUR+3;
             for(int p=0;p<2;p++){
-                if(alive[p]&&!imm[p]&&hx[p]+HW>laser_x-lh&&hx[p]<laser_x+lh){
-                    if(a->son_laser) play_sample(a->son_laser, 220, 128, 1000, FALSE);
+                if(alive[p]&&!imm[p]&&hx[p]+HW>laser_x-lh&&hx[p]<laser_x+lh)
                     alive[p]=0;
-                }
             }
         }
 
